@@ -45,7 +45,8 @@ export class HazardManager {
     radius: number,
     accentHex: string,
     playerPos: THREE.Vector3,
-    onHitPlayer: (dmg: number) => void
+    onHitPlayer: (dmg: number) => void,
+    onDetonate?: (x: number, z: number, radius: number) => void
   ): void {
     if (!enabled || interval <= 0) {
       if (this.hazards.length > 0) this.clear();
@@ -57,7 +58,7 @@ export class HazardManager {
       this.spawnTimer = interval;
       const ox = (Math.random() - 0.5) * 3.5;
       const oz = (Math.random() - 0.5) * 3.5;
-      this.spawnHazard(playerPos.x + ox, playerPos.z + oz, radius, damage, accentHex);
+      this.spawnHazard(playerPos.x + ox, playerPos.z + oz, radius, damage, accentHex, playerPos.y);
     }
 
     for (let i = this.hazards.length - 1; i >= 0; i--) {
@@ -74,9 +75,9 @@ export class HazardManager {
           h.detonated = true;
           h.timer = 0;
           (h.core.material as THREE.MeshBasicMaterial).opacity = 0.92;
+          onDetonate?.(h.x, h.z, h.radius);
           const dist = Math.hypot(playerPos.x - h.x, playerPos.z - h.z);
-          // Players airborne above 1.2m (jump / double jump!) cleanly clear the shock ring!
-          if (dist <= h.radius && playerPos.y < 1.25) {
+          if (dist <= h.radius && playerPos.y - h.ring.position.y < 1.25) {
             onHitPlayer(h.damage);
           }
         }
@@ -96,21 +97,21 @@ export class HazardManager {
     }
   }
 
-  private spawnHazard(x: number, z: number, radius: number, damage: number, accentHex: string): void {
+  private spawnHazard(x: number, z: number, radius: number, damage: number, accentHex: string, groundY = 0): void {
     const col = new THREE.Color(accentHex);
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(radius - 0.22, radius, 36),
       new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(x, 0.08, z);
+    ring.position.set(x, groundY + 0.08, z);
 
     const core = new THREE.Mesh(
       new THREE.CircleGeometry(radius - 0.22, 32),
       new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
     );
     core.rotation.x = -Math.PI / 2;
-    core.position.set(x, 0.07, z);
+    core.position.set(x, groundY + 0.07, z);
     core.scale.setScalar(0.15);
 
     this.container.add(ring, core);

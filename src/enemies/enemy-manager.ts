@@ -229,7 +229,8 @@ export class EnemyManager {
     playerCrouching: boolean,
     cameraPos: THREE.Vector3,
     onHitPlayer: (damage: number) => void,
-    combatActive: boolean
+    combatActive: boolean,
+    sampleHeight?: (x: number, z: number) => number
   ): number {
     let closestThreat = 0;
 
@@ -278,7 +279,9 @@ export class EnemyManager {
         e.pos.x += Math.sin(time * 0.65 + e.homePos.x) * 0.4 * dt;
       }
 
-      e.group.position.set(e.pos.x, Math.sin(time * 2.5 + e.homePos.z) * 0.08, e.pos.z);
+      const gy = sampleHeight ? sampleHeight(e.pos.x, e.pos.z) : 0;
+      e.pos.y = gy;
+      e.group.position.set(e.pos.x, gy + Math.sin(time * 2.5 + e.homePos.z) * 0.08, e.pos.z);
 
       const damaged = e.hp < e.maxHp;
       const ratio = Math.max(0, e.hp / e.maxHp);

@@ -183,7 +183,7 @@ export class NpcBotManager {
     }
   }
 
-  update(dt: number, time: number, playerPos: THREE.Vector3): void {
+  update(dt: number, time: number, playerPos: THREE.Vector3, sampleHeight?: (x: number, z: number) => number): void {
     for (const b of this.bots) {
       const distPlayer = Math.hypot(playerPos.x - b.pos.x, playerPos.z - b.pos.z);
 
@@ -217,8 +217,11 @@ export class NpcBotManager {
         }
       }
 
+      const gy = sampleHeight ? sampleHeight(b.pos.x, b.pos.z) : 0;
+      b.pos.y = gy;
       b.group.position.copy(b.pos);
       b.interact.position.x = b.pos.x;
+      b.interact.position.y = gy + 1.5;
       b.interact.position.z = b.pos.z;
     }
   }

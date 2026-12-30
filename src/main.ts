@@ -30,6 +30,7 @@ import { buildRealmScene, type BuiltRealm } from './world/realm-builders';
 import { createAmbientParticles, type AmbientParticles } from './world/vfx';
 import { HazardManager } from './world/hazards';
 import { NpcBotManager } from './world/npc-bots';
+import { AssetSwapManager } from './world/asset-swap';
 import { ICONS } from './ui/icons';
 import { renderJournalModal } from './ui/journal-view';
 import { createMobileControls, shouldShowTouchControls } from './ui/mobile-controls';
@@ -61,6 +62,7 @@ class PiukistanGame {
   private hazardManager: HazardManager;
   private botRoot = new THREE.Group();
   private botManager: NpcBotManager;
+  private assetSwap = new AssetSwapManager();
   private lockOnEnabled = false;
   private levelKills = 0;
 
@@ -156,6 +158,29 @@ class PiukistanGame {
       onInteract: () => this.handleInteract(),
       onHeal: () => this.handleUseVial(),
       onToggleLock: () => this.handleToggleLock(),
+      onTerrainDeform: (x, z, r, d, rim) => {
+        this.builtRealm?.terrain.deform(x, z, r, d, rim);
+      },
+    });
+
+    // Live Asset Swap handler: immediately swaps player GLB or rebuilds realm props!
+    this.assetSwap.onSwap((slot) => {
+      if (slot === 'player') {
+        this.playerRig.customSlotGroup.clear();
+        const custom = this.assetSwap.cloneCustom('player');
+        if (custom) {
+          this.playerRig.body.visible = false;
+          this.playerRig.customSlotGroup.add(custom);
+          this.playerRig.customSlotGroup.visible = true;
+        } else {
+          this.playerRig.customSlotGroup.visible = false;
+          this.playerRig.body.visible = true;
+        }
+      } else {
+        const keepPos = this.player.pos.clone();
+        this.loadRealm(this.currentRealmConfig.id, true);
+        this.player.spawnAt(keepPos.x, this.builtRealm?.terrain.sampleHeight(keepPos.x, keepPos.z) || 0, keepPos.z);
+      }
     });
 
     this.player.attachKeyboard();
@@ -382,6 +407,7 @@ class PiukistanGame {
 
     if (this.builtRealm) {
       this.scene.remove(this.builtRealm.group);
+      this.builtRealm.terrain.dispose();
       disposeObjectTree(this.builtRealm.group);
       this.builtRealm = null;
     }
@@ -417,6 +443,7 @@ class PiukistanGame {
       cfg,
       puzzle,
       this.textures,
+      this.assetSwap,
       {
         healedMode: healed,
         solvedPuzzles: this.state.data.solvedPuzzles,
@@ -807,7 +834,7 @@ class PiukistanGame {
     this.syncMobileControls();
   }
 
-  private toggleJournal(tab: 'journal' | 'memories' | 'relics' | 'map' | 'settings' | 'credits'): void {
+  private toggleJournal(tab: 'journal' | 'memories' | 'relics' | 'map' | 'assets' | 'settings' | 'credits'): void {
     this.audio.playJournal();
     this.state.journalOpen = !this.state.journalOpen;
     if (this.state.journalOpen) {
@@ -818,6 +845,8 @@ class PiukistanGame {
         },
         onTravel: (rId) => this.loadRealm(rId, false),
         onUpdateSettings: (partial) => this.applySettings(partial),
+        assetSwap: this.assetSwap,
+        onAssetChanged: (_slot, msg) => this.notify(msg, 3.8),
       });
     } else {
       this.renderHUD();
@@ -868,6 +897,8 @@ class PiukistanGame {
           onClose: () => this.renderTitleScreen(),
           onTravel: (rId) => { this.state.inTitle = false; this.loadRealm(rId, false); },
           onUpdateSettings: (p) => this.applySettings(p),
+          assetSwap: this.assetSwap,
+          onAssetChanged: (_slot, msg) => this.notify(msg, 3.8),
         });
       },
       onOpenSettings: () => {
@@ -875,6 +906,8 @@ class PiukistanGame {
           onClose: () => this.renderTitleScreen(),
           onTravel: () => {},
           onUpdateSettings: (p) => this.applySettings(p),
+          assetSwap: this.assetSwap,
+          onAssetChanged: (_slot, msg) => this.notify(msg, 3.8),
         });
       },
       onOpenCredits: () => {
@@ -882,6 +915,8 @@ class PiukistanGame {
           onClose: () => this.renderTitleScreen(),
           onTravel: () => {},
           onUpdateSettings: (p) => this.applySettings(p),
+          assetSwap: this.assetSwap,
+          onAssetChanged: (_slot, msg) => this.notify(msg, 3.8),
         });
       },
     });
@@ -1094,7 +1129,8 @@ class PiukistanGame {
         this.builtRealm.circles,
         this.builtRealm.boxes,
         this.elapsed,
-        lockTargetPos
+        lockTargetPos,
+        this.builtRealm.terrain.sampleHeight
       );
       this.camRig.update(this.camera, this.player.pos, dt, this.state.data.settings.reducedMotion);
 
@@ -1121,14 +1157,15 @@ class PiukistanGame {
         this.player.crouching,
         this.camera.position,
         handleDamage,
-        !this.state.activeDialogue && !this.state.inCinematic
+        !this.state.activeDialogue && !this.state.inCinematic,
+        this.builtRealm.terrain.sampleHeight
       );
       this.audio.setCombatHeat(threat);
 
-      // Roaming NPC bots strolling between cottages and pausing to greet the player
-      this.botManager.update(dt, this.elapsed, this.player.pos);
+      // Roaming NPC bots strolling over hills and pausing to advise the player
+      this.botManager.update(dt, this.elapsed, this.player.pos, this.builtRealm.terrain.sampleHeight);
 
-      // Telegraphed level-scaled ground curse-eruption hazards
+      // Telegraphed level-scaled ground curse-eruption hazards that blast real terrain craters!
       const rd = this.currentRealmConfig.difficulty;
       const diffScale =
         this.state.data.settings.difficulty === 'story'
@@ -1149,7 +1186,11 @@ class PiukistanGame {
         rd?.hazardRadius || 3.5,
         this.currentRealmConfig.theme.accentColor,
         this.player.pos,
-        handleDamage
+        handleDamage,
+        (hx, hz, hr) => {
+          this.builtRealm?.terrain.deform(hx, hz, hr * 0.9, 0.42, 0.45);
+          this.addSafeShake(0.22);
+        }
       );
 
       if (this.hudVials) {

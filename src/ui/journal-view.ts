@@ -19,16 +19,20 @@ const CATEGORIES: MemoryCategory[] = [
   'The Truth',
 ];
 
+import { ASSET_SLOTS, type AssetSlotId, type AssetSwapManager } from '../world/asset-swap';
+
 export interface JournalCallbacks {
   onClose: () => void;
   onTravel: (realmId: RealmConfig['id']) => void;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
+  assetSwap?: AssetSwapManager;
+  onAssetChanged?: (slot: AssetSlotId, msg: string) => void;
 }
 
 export function renderJournalModal(
   container: HTMLElement,
   state: GameState,
-  activeTab: 'journal' | 'memories' | 'relics' | 'map' | 'settings' | 'credits',
+  activeTab: 'journal' | 'memories' | 'relics' | 'map' | 'assets' | 'settings' | 'credits',
   cb: JournalCallbacks
 ): void {
   const backdrop = document.createElement('div');
@@ -53,6 +57,7 @@ export function renderJournalModal(
     ['memories', `Memories (${state.data.memories.length}/${MEMORIES.length})`],
     ['relics', `Relics (${state.data.seals.length}/7)`],
     ['map', 'Realm Map'],
+    ['assets', 'Asset Swap'],
     ['settings', 'Settings'],
     ['credits', 'Credits'],
   ];
@@ -225,6 +230,76 @@ export function renderJournalModal(
         map.appendChild(btn);
       });
       body.appendChild(map);
+    } else if (tab === 'assets') {
+      const intro = document.createElement('p');
+      intro.style.marginBottom = '0.9rem';
+      intro.style.fontSize = '0.92rem';
+      intro.textContent =
+        'Hot-swap any 3D world slot with your own .glb / .gltf model (e.g. Quaternius, Kenney, Mixamo, or Blender). Scale and ground alignment are normalized automatically.';
+      body.appendChild(intro);
+
+      ASSET_SLOTS.forEach((slot) => {
+        const customName = cb.assetSwap?.getCustomName(slot.id);
+        const card = document.createElement('div');
+        card.className = 'entry-card';
+        card.style.display = 'flex';
+        card.style.justifyContent = 'space-between';
+        card.style.alignItems = 'center';
+        card.style.gap = '0.75rem';
+        card.style.flexWrap = 'wrap';
+
+        const left = document.createElement('div');
+        left.innerHTML = `<div class="entry-meta">${slot.category} &middot; Target Height ${slot.targetHeight}m</div>
+          <div class="entry-title">${slot.label}</div>
+          <div class="entry-text">${
+            customName
+              ? `Active Custom GLB: <strong>${customName}</strong>`
+              : `Active: Built-in Realistic PBR (${slot.defaultSource.replace('procedural://', '')})`
+          }</div>`;
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '0.45rem';
+        actions.style.alignItems = 'center';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.glb,.gltf';
+        fileInput.style.display = 'none';
+        fileInput.onchange = async () => {
+          const f = fileInput.files?.[0];
+          if (!f || !cb.assetSwap) return;
+          const res = await cb.assetSwap.swapFromFile(slot.id, f);
+          if (res.ok) {
+            cb.onAssetChanged?.(slot.id, `Swapped "${slot.label}" with ${f.name}`);
+            paintTab('assets');
+          } else {
+            cb.onAssetChanged?.(slot.id, `Swap failed: ${res.error}`);
+          }
+        };
+
+        const uploadBtn = document.createElement('button');
+        uploadBtn.className = 'tab-btn active';
+        uploadBtn.textContent = 'Swap .GLB';
+        uploadBtn.onclick = () => fileInput.click();
+        actions.append(fileInput, uploadBtn);
+
+        if (customName && cb.assetSwap) {
+          const resetBtn = document.createElement('button');
+          resetBtn.className = 'tab-btn';
+          resetBtn.style.borderColor = '#8c6a38';
+          resetBtn.textContent = 'Reset';
+          resetBtn.onclick = () => {
+            cb.assetSwap?.clearSlot(slot.id);
+            cb.onAssetChanged?.(slot.id, `Restored built-in "${slot.label}".`);
+            paintTab('assets');
+          };
+          actions.appendChild(resetBtn);
+        }
+
+        card.append(left, actions);
+        body.appendChild(card);
+      });
     } else if (tab === 'settings') {
       const s = state.data.settings;
       const addSelect = (label: string, options: string[], val: string, onChange: (v: string) => void) => {

@@ -3,7 +3,9 @@ import type { BoxCollider, CircleCollider, Interactable, PuzzleDef, RealmConfig 
 import type { TextureLibrary } from '../core/textures';
 import { createRealmPortal, type PortalRig } from './portals';
 import { createCheckpointBrazier, type CheckpointRig } from './checkpoints';
-import { populateExpandedWorld, type HamletAnchor } from './world-population';
+import { getHamletFlatPads, populateExpandedWorld, type HamletAnchor } from './world-population';
+import { createHeightMapTerrain, type HeightMapTerrain } from './terrain';
+import { buildGothicArch, type AssetSwapManager } from './asset-swap';
 import {
   createBoneThrone,
   createCurseEntity,
@@ -32,6 +34,7 @@ export interface RealmCallbacks {
 
 export interface BuiltRealm {
   group: THREE.Group;
+  terrain: HeightMapTerrain;
   circles: CircleCollider[];
   boxes: BoxCollider[];
   interactables: Interactable[];
@@ -353,6 +356,7 @@ export function buildRealmScene(
   realm: RealmConfig,
   puzzle: PuzzleDef | null,
   textures: TextureLibrary,
+  assetSwap: AssetSwapManager,
   savedState: {
     healedMode: boolean;
     solvedPuzzles: string[];
@@ -388,22 +392,17 @@ export function buildRealmScene(
   );
   group.add(skyDome);
 
-  // Vast ground plane (340x340) with 512px Sobel normal-mapped PBR texture
+  // Real subdivided multi-octave FBM HeightMap terrain with live vertex deformation!
   const groundPbr = textures.getGround(realm.id, activeGroundHex, activeAccentHex, 28, 28);
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(340, 340),
-    new THREE.MeshStandardMaterial({
-      map: groundPbr.map,
-      normalMap: groundPbr.normalMap,
-      normalScale: new THREE.Vector2(1.15, 1.15),
-      roughnessMap: groundPbr.roughnessMap,
-      roughness: 0.9,
-      metalness: 0.06,
-    })
+  const terrain = createHeightMapTerrain(
+    realm.id,
+    groundPbr,
+    activeGroundHex,
+    activeAccentHex,
+    healed,
+    realm.id === 'throne_hollow' && !healed ? [] : getHamletFlatPads()
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  group.add(ground);
+  group.add(terrain.mesh);
 
   const stonePbr = textures.getStone(realm.id, healed ? '#d1c4ad' : '#404049', healed ? '#8c806c' : '#1b1a20', 3, 3, false);
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -446,7 +445,16 @@ export function buildRealmScene(
   }
 
   // Distant continuous ridged mountain horizon, volumetric light shafts, houses, trees, & nature
-  const population = populateExpandedWorld(group, realm.id, healed, circles, boxes, textures);
+  const population = populateExpandedWorld(
+    group,
+    realm.id,
+    healed,
+    circles,
+    boxes,
+    textures,
+    terrain.sampleHeight,
+    assetSwap
+  );
   updaters.push(...population.updaters);
 
   if (realm.id !== 'throne_hollow') {
@@ -586,14 +594,12 @@ export function buildRealmScene(
   let throneRefs: BuiltRealm['throne'];
 
   if (realm.id === 'last_road') {
-    // Threshold arches flanking the road
+    // Swapped Gothic buttressed arches with keystone reliefs flanking the road
     for (let z = -12; z <= 16; z += 14) {
-      addPillar(group, circles, -5.5, z, 0.72, 6.8, stoneMat);
-      addPillar(group, circles, 5.5, z, 0.72, 6.8, stoneMat);
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.9, 1.1), stoneMat);
-      beam.position.set(0, 6.9, z);
-      beam.castShadow = true;
-      group.add(beam);
+      const arch = assetSwap.cloneCustom('arch') || buildGothicArch(stoneMat);
+      arch.position.set(0, 0, z);
+      group.add(arch);
+      circles.push({ x: -5.5, z, r: 0.9 }, { x: 5.5, z, r: 0.9 });
     }
     // Scattered ruined boundary walls
     addWall(group, boxes, -14, 4, 4, 2.8, 1.0, stoneMat);
@@ -1051,19 +1057,34 @@ export function buildRealmScene(
     }
     group.add(candleWax, candleFlames);
 
-    // Bone Throne centerpiece
+    // Bone Throne centerpiece (supports custom GLB Asset Swap)
     const boneThrone = createBoneThrone();
+    const customThrone = assetSwap.cloneCustom('bone_throne');
+    if (customThrone) {
+      boneThrone.shards.forEach((s) => (s.visible = false));
+      boneThrone.group.add(customThrone);
+    }
     boneThrone.group.position.set(0, 0, -10);
     group.add(boneThrone.group);
     circles.push({ x: 0, z: -10, r: 4.1 });
 
-    // Piuu (Cursed Sovereign Form seated upon the throne)
+    // Piuu (Cursed Sovereign Form — supports custom GLB Asset Swap)
     const sovereign = createPiuuSovereign();
+    const customSov = assetSwap.cloneCustom('sovereign');
+    if (customSov) {
+      sovereign.body.visible = false;
+      sovereign.group.add(customSov);
+    }
     sovereign.group.position.set(0, 2.55, -10.2);
     group.add(sovereign.group);
 
-    // Piuu (Original Princess Form, revealed when curse shatters!)
+    // Piuu (Original Princess Form — supports custom GLB Asset Swap)
     const princess = createPiuuPrincess();
+    const customPri = assetSwap.cloneCustom('princess');
+    if (customPri) {
+      princess.body.visible = false;
+      princess.group.add(customPri);
+    }
     princess.group.position.set(0, 0, -4.5);
     princess.group.visible = healed;
     group.add(princess.group);
@@ -1074,8 +1095,12 @@ export function buildRealmScene(
     curseEntity.visible = false;
     group.add(curseEntity);
 
-    // Surviving Palace of Piulandia (revealed behind the throne during Return ending!)
+    // Surviving Palace of Piulandia (supports custom GLB Asset Swap)
     const palace = createPalaceOfPiulandia();
+    const customPal = assetSwap.cloneCustom('palace');
+    if (customPal) {
+      palace.group.add(customPal);
+    }
     palace.group.position.set(0, 0, -34);
     palace.group.visible = healed;
     group.add(palace.group);
@@ -1170,6 +1195,7 @@ export function buildRealmScene(
 
   return {
     group,
+    terrain,
     circles,
     boxes,
     interactables,

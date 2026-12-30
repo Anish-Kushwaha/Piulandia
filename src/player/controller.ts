@@ -18,7 +18,7 @@ export class PlayerController {
   public velZ = 0;
   public facingYaw = Math.PI;
   public onGround = true;
-  public jumpsRemaining = 2; // Double Jump / Air Vault
+  public jumpsRemaining = 2;
   public coyoteTimer = 0;
   public crouching = false;
   public attacking = 0;
@@ -33,6 +33,9 @@ export class PlayerController {
   public pulseTimer = 0;
   public stepTimer = 0;
   public lockedTarget = false;
+  private gaitPhase = 0;
+  private lastFootSign = 1;
+  private landingSquash = 0;
   private crouchLerp = 0;
   private dodgeDir = new THREE.Vector3();
   private keys = new Set<string>();
@@ -59,6 +62,7 @@ export class PlayerController {
   private onInteract: () => void;
   private onHeal: () => void;
   private onToggleLock: () => void;
+  private onTerrainDeform: (x: number, z: number, radius: number, depth: number, rim?: number) => void;
 
   constructor(
     rig: PlayerRig,
@@ -70,6 +74,7 @@ export class PlayerController {
       onInteract: () => void;
       onHeal: () => void;
       onToggleLock: () => void;
+      onTerrainDeform: (x: number, z: number, radius: number, depth: number, rim?: number) => void;
     }
   ) {
     this.rig = rig;
@@ -80,6 +85,7 @@ export class PlayerController {
     this.onInteract = callbacks.onInteract;
     this.onHeal = callbacks.onHeal;
     this.onToggleLock = callbacks.onToggleLock;
+    this.onTerrainDeform = callbacks.onTerrainDeform;
   }
 
   attachKeyboard(): () => void {
@@ -157,7 +163,8 @@ export class PlayerController {
     circles: CircleCollider[],
     boxes: BoxCollider[],
     time: number,
-    lockTargetPos: THREE.Vector3 | null
+    lockTargetPos: THREE.Vector3 | null,
+    sampleGroundHeight: (x: number, z: number) => number
   ): void {
     if (this.queuedInteract) {
       this.queuedInteract = false;
@@ -219,13 +226,12 @@ export class PlayerController {
       this.dodgeTimer <= 0 &&
       this.dashStrikeTimer <= 0;
 
-    // Direction relative to camera yaw
     const sinY = Math.sin(camYaw);
     const cosY = Math.cos(camYaw);
     const moveX = -sinY * fwd + cosY * right;
     const moveZ = -cosY * fwd - sinY * right;
 
-    // Dash Strike / Lunge (G)
+    // Dash Strike / Lunge (G) — deforms terrain along landing trench!
     if (canAct && this.queuedDashStrike && this.dashStrikeCooldown <= 0 && this.state.stamina >= 22) {
       this.queuedDashStrike = false;
       this.dashStrikeTimer = 0.28;
@@ -233,15 +239,13 @@ export class PlayerController {
       this.attacking = 0.34;
       this.attackHeavy = true;
       this.state.stamina = Math.max(0, this.state.stamina - 22);
-      if (inputLen > 0.1) {
-        this.dodgeDir.set(moveX, 0, moveZ).normalize();
-      } else {
-        this.dodgeDir.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw));
-      }
+      if (inputLen > 0.1) this.dodgeDir.set(moveX, 0, moveZ).normalize();
+      else this.dodgeDir.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw));
       this.facingYaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z);
       this.audio.playSwing(true);
       const sealBonus = this.state.data.seals.length * 4;
       this.onAttackHit(true, 4.4, 38 + sealBonus, this.crouching);
+      this.onTerrainDeform(this.pos.x + this.dodgeDir.x * 2.2, this.pos.z + this.dodgeDir.z * 2.2, 2.2, 0.26, 0.35);
     } else {
       this.queuedDashStrike = false;
     }
@@ -252,17 +256,15 @@ export class PlayerController {
       this.dodgeTimer = 0.32;
       this.dodgeCooldown = 0.62;
       this.state.stamina = Math.max(0, this.state.stamina - 16);
-      if (inputLen > 0.1) {
-        this.dodgeDir.set(moveX, 0, moveZ).normalize();
-      } else {
-        this.dodgeDir.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw));
-      }
+      if (inputLen > 0.1) this.dodgeDir.set(moveX, 0, moveZ).normalize();
+      else this.dodgeDir.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw));
       this.audio.playDodge();
+      this.onTerrainDeform(this.pos.x, this.pos.z, 1.45, 0.14, 0.28);
     } else {
       this.queuedDodge = false;
     }
 
-    // Light / Heavy Combo Attack (stealth crouch grants 1.5x ambush!)
+    // Light / Heavy Combo Attack
     if (canAct && (this.queuedAttack || this.queuedHeavy) && this.attacking <= 0 && this.dodgeTimer <= 0) {
       const heavy = this.queuedHeavy;
       this.queuedAttack = false;
@@ -274,23 +276,33 @@ export class PlayerController {
       const sealBonus = this.state.data.seals.length * 4;
       const baseDmg = (heavy ? 36 : 22) + sealBonus;
       this.onAttackHit(heavy, heavy ? 3.6 : 3.0, baseDmg, this.crouching);
+      if (heavy) {
+        this.onTerrainDeform(
+          this.pos.x + Math.sin(this.facingYaw) * 1.6,
+          this.pos.z + Math.cos(this.facingYaw) * 1.6,
+          2.0,
+          0.22,
+          0.32
+        );
+      }
     } else {
       this.queuedAttack = false;
       this.queuedHeavy = false;
     }
 
-    // Relic Pulse (V)
+    // Relic Pulse (V) — creates dramatic circular shockwave crater on dirt/ash!
     if (canAct && this.queuedPulse && this.state.pulseCooldown <= 0) {
       this.queuedPulse = false;
       this.state.pulseCooldown = this.state.pulseMaxCooldown;
       this.pulseTimer = 0.65;
       this.audio.playPulse();
       this.onPulseWave(this.pos.clone(), 9.0);
+      this.onTerrainDeform(this.pos.x, this.pos.z, 4.6, 0.34, 0.42);
     } else {
       this.queuedPulse = false;
     }
 
-    // Smooth exponential locomotion velocity (eliminates jerky start/stop snapping!)
+    // Smooth exponential locomotion velocity
     const maxSpeed = sprint ? 10.6 : this.crouching ? 3.4 : this.blocking ? 3.6 : 6.6;
     const targetSpeed = this.attacking > 0 ? maxSpeed * 0.35 : maxSpeed;
     const desiredVX = canAct && inputLen > 0.04 ? moveX * targetSpeed : 0;
@@ -314,7 +326,6 @@ export class PlayerController {
     this.pos.x += this.velX * dt;
     this.pos.z += this.velZ * dt;
 
-    // Smooth facing rotation (faces lock-on target when locked!)
     if (lockTargetPos && canAct && this.dashStrikeTimer <= 0) {
       const targetYaw = Math.atan2(lockTargetPos.x - this.pos.x, lockTargetPos.z - this.pos.z);
       let diff = targetYaw - this.facingYaw;
@@ -330,21 +341,12 @@ export class PlayerController {
     }
 
     const horizSpeed = Math.hypot(this.velX, this.velZ);
-    if (sprint) {
-      this.state.stamina = Math.max(0, this.state.stamina - 16 * dt);
-    } else {
-      this.state.stamina = Math.min(this.state.maxStamina, this.state.stamina + 28 * dt);
-    }
+    if (sprint) this.state.stamina = Math.max(0, this.state.stamina - 16 * dt);
+    else this.state.stamina = Math.min(this.state.maxStamina, this.state.stamina + 28 * dt);
 
-    if (this.onGround && horizSpeed > 1.0 && canAct) {
-      this.stepTimer += dt * (sprint ? 1.55 : this.crouching ? 0.65 : 1.0);
-      if (this.stepTimer > 0.44) {
-        this.stepTimer = 0;
-        this.audio.playStep();
-      }
-    }
+    // Sample real HeightMap terrain elevation beneath player!
+    const groundY = sampleGroundHeight(this.pos.x, this.pos.z);
 
-    // Coyote time + Double Jump / Air Vault
     if (this.onGround) {
       this.coyoteTimer = 0.12;
       this.jumpsRemaining = 2;
@@ -355,13 +357,13 @@ export class PlayerController {
     if (canAct && this.queuedJump) {
       this.queuedJump = false;
       if (this.coyoteTimer > 0) {
-        this.velY = 8.2;
+        this.velY = 8.4;
         this.onGround = false;
         this.coyoteTimer = 0;
         this.jumpsRemaining = 1;
         this.audio.playDodge();
       } else if (this.jumpsRemaining > 0) {
-        this.velY = 7.6;
+        this.velY = 7.7;
         this.jumpsRemaining--;
         this.audio.playDodge();
       }
@@ -369,15 +371,20 @@ export class PlayerController {
       this.queuedJump = false;
     }
 
+    const wasAirborne = !this.onGround;
     this.velY -= 21.0 * dt;
     this.pos.y += this.velY * dt;
-    if (this.pos.y <= 0) {
-      this.pos.y = 0;
+    if (this.pos.y <= groundY) {
+      if (wasAirborne && this.velY < -7.5) {
+        // Hard landing squash + real ground indentation!
+        this.landingSquash = Math.min(0.32, Math.abs(this.velY) * 0.02);
+        this.onTerrainDeform(this.pos.x, this.pos.z, 1.8, 0.18, 0.28);
+      }
+      this.pos.y = groundY;
       this.velY = 0;
       this.onGround = true;
     }
 
-    // Clamp to expanded world bounds
     this.pos.x = Math.max(bounds.minX + 1.0, Math.min(bounds.maxX - 1.0, this.pos.x));
     this.pos.z = Math.max(bounds.minZ + 1.0, Math.min(bounds.maxZ - 1.0, this.pos.z));
 
@@ -415,39 +422,94 @@ export class PlayerController {
       }
     }
 
-    // Smoothly animate character rig with crouch lerp & fluid stride
+    // === ARTICULATED REALISTIC WALK CYCLE ===
     this.crouchLerp += ((this.crouching ? 1 : 0) - this.crouchLerp) * Math.min(1, dt * 10);
+    this.landingSquash = Math.max(0, this.landingSquash - dt * 1.9);
+
     this.rig.root.position.copy(this.pos);
     this.rig.root.rotation.y = this.facingYaw;
-    this.rig.body.scale.y = 1 - this.crouchLerp * 0.24;
 
-    const moving = horizSpeed > 0.35;
-    const walkFreq = sprint ? 12.0 : this.crouching ? 5.6 : 8.4;
-    const amp = Math.min(1, horizSpeed / 5.5);
-    const swing = moving && this.onGround ? Math.sin(time * walkFreq) * amp : 0;
+    const moving = horizSpeed > 0.35 && this.onGround;
+    const speedNorm = Math.min(1.4, horizSpeed / 6.2);
+    const freq = sprint ? 11.2 : this.crouching ? 5.6 : 7.8;
 
-    this.rig.leftLeg.rotation.x = swing * 0.56;
-    this.rig.rightLeg.rotation.x = -swing * 0.56;
-    this.rig.leftArm.rotation.x = -0.35 + swing * 0.14;
-    this.rig.cloak.rotation.x = 0.16 + Math.min(0.45, horizSpeed * 0.04) + Math.sin(time * 2.4) * 0.04;
+    if (moving) {
+      this.gaitPhase += dt * freq;
+      const footSign = Math.sin(this.gaitPhase) >= 0 ? 1 : -1;
+      if (footSign !== this.lastFootSign) {
+        this.lastFootSign = footSign;
+        this.audio.playStep();
+        // Stamp subtle real-time footprint indentation onto terrain under exact boot!
+        const sideOffset = footSign * 0.18;
+        const fx = this.pos.x + Math.cos(this.facingYaw) * sideOffset;
+        const fz = this.pos.z - Math.sin(this.facingYaw) * sideOffset;
+        this.onTerrainDeform(fx, fz, 0.85, sprint ? 0.075 : 0.045, 0.18);
+      }
+    }
+
+    const s = Math.sin(this.gaitPhase);
+    const c = Math.cos(this.gaitPhase);
+    const amp = moving ? Math.min(1, speedNorm) : 0;
+
+    // Pelvis vertical bounce, side hip sway, crouch drop & landing squash
     this.rig.body.position.y =
-      (moving && this.onGround ? Math.abs(Math.cos(time * walkFreq)) * 0.06 * amp : Math.sin(time * 2.1) * 0.024) -
-      this.crouchLerp * 0.16;
+      0.84 +
+      (moving ? Math.abs(c) * 0.065 * amp : Math.sin(time * 2.1) * 0.02) -
+      this.crouchLerp * 0.24 -
+      this.landingSquash * 0.28;
+    this.rig.body.rotation.z = moving ? s * 0.045 * amp : 0;
 
+    // Upper torso counter-twist + sprint lean + crouch tuck
+    this.rig.torsoGroup.rotation.y = moving ? -s * 0.16 * amp : 0;
+    this.rig.torsoGroup.rotation.x =
+      (sprint ? 0.22 : this.crouching ? 0.28 : moving ? 0.06 : 0) + this.landingSquash * 0.35;
+
+    // Articulated thigh + knee flexion (forward leg extends cleanly, rear leg bends naturally!)
+    if (!this.onGround) {
+      // Airborne jump / double-jump tuck pose
+      this.rig.leftLeg.rotation.x = 0.55;
+      this.rig.leftKnee.rotation.x = -0.82;
+      this.rig.rightLeg.rotation.x = -0.35;
+      this.rig.rightKnee.rotation.x = -0.58;
+    } else if (moving) {
+      this.rig.leftLeg.rotation.x = s * 0.62 * amp + this.crouchLerp * 0.42;
+      this.rig.leftKnee.rotation.x = -Math.max(0, -c) * 0.82 * amp - this.crouchLerp * 0.65;
+      this.rig.rightLeg.rotation.x = -s * 0.62 * amp + this.crouchLerp * 0.42;
+      this.rig.rightKnee.rotation.x = -Math.max(0, c) * 0.82 * amp - this.crouchLerp * 0.65;
+    } else {
+      this.rig.leftLeg.rotation.x = this.crouchLerp * 0.45;
+      this.rig.leftKnee.rotation.x = -this.crouchLerp * 0.72;
+      this.rig.rightLeg.rotation.x = this.crouchLerp * 0.45;
+      this.rig.rightKnee.rotation.x = -this.crouchLerp * 0.72;
+    }
+
+    // Articulated left arm holding lantern steady with gentle elbow bend
+    this.rig.leftArm.rotation.x = -0.32 + s * 0.14 * amp;
+    this.rig.leftForearm.rotation.x = -0.45 + Math.sin(time * 2.2) * 0.04;
+
+    // Flowing cloak physics reacting to speed & airborne lift
+    this.rig.cloak.rotation.x =
+      0.16 + Math.min(0.5, horizSpeed * 0.045) + (!this.onGround ? 0.25 : 0) + Math.sin(time * 2.4) * 0.04;
+
+    // Articulated right arm & elbow slash follow-through
     if (this.attacking > 0) {
       this.attacking = Math.max(0, this.attacking - dt);
       const dur = this.attackHeavy ? 0.48 : 0.3;
       const p = 1 - this.attacking / dur;
-      this.rig.rightArm.rotation.x = -1.6 + p * 2.4;
+      this.rig.torsoGroup.rotation.y += (this.comboStep % 2 === 0 ? -1 : 1) * (0.35 - p * 0.7);
+      this.rig.rightArm.rotation.x = -1.65 + p * 2.45;
       this.rig.rightArm.rotation.y = (this.comboStep % 2 === 0 ? 1 : -1) * (0.9 - p * 1.8);
-      (this.rig.swordGlow.material as THREE.MeshBasicMaterial).opacity = 0.72;
+      this.rig.rightForearm.rotation.x = -0.25 + p * 0.15;
+      (this.rig.swordGlow.material as THREE.MeshBasicMaterial).opacity = 0.74;
     } else if (this.blocking) {
-      this.rig.rightArm.rotation.x = -1.1;
+      this.rig.rightArm.rotation.x = -1.05;
       this.rig.rightArm.rotation.y = 0.55;
+      this.rig.rightForearm.rotation.x = -0.7;
       (this.rig.swordGlow.material as THREE.MeshBasicMaterial).opacity = 0.38;
     } else {
-      this.rig.rightArm.rotation.x = -swing * 0.32;
+      this.rig.rightArm.rotation.x = -s * 0.34 * amp;
       this.rig.rightArm.rotation.y = 0;
+      this.rig.rightForearm.rotation.x = -0.18 - Math.max(0, s) * 0.28 * amp;
       (this.rig.swordGlow.material as THREE.MeshBasicMaterial).opacity = 0.14 + this.state.data.seals.length * 0.05;
     }
 
@@ -458,8 +520,8 @@ export class PlayerController {
     if (this.pulseTimer > 0) {
       this.pulseTimer = Math.max(0, this.pulseTimer - dt);
       const p = 1 - this.pulseTimer / 0.65;
-      const s = 0.8 + p * 10.2;
-      this.rig.pulseRing.scale.set(s, s, 1);
+      const sc = 0.8 + p * 10.2;
+      this.rig.pulseRing.scale.set(sc, sc, 1);
       (this.rig.pulseRing.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.78;
     } else {
       (this.rig.pulseRing.material as THREE.MeshBasicMaterial).opacity = 0;

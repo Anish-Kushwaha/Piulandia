@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "description": "Deterministic GLB/GLTF and realistic procedural Asset Swap manifest for PIUKISTAN: The Truth of Piuu.",
+  "slots": [
+    {
+      "id": "tree",
+      "label": "Realm Trees (Branching + Foliage)",
+      "category": "Nature",
+      "defaultSource": "procedural://realistic-branching-tree",
+      "customUrl": "",
+      "targetHeight": 8.5,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "house",
+      "label": "Hamlet Cottages / Dwellings",
+      "category": "Architecture",
+      "defaultSource": "procedural://realistic-timber-cottage",
+      "customUrl": "",
+      "targetHeight": 6.4,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "arch",
+      "label": "Gothic Road Arches",
+      "category": "Architecture",
+      "defaultSource": "procedural://gothic-buttressed-arch",
+      "customUrl": "",
+      "targetHeight": 7.6,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "player",
+      "label": "Investigator Protagonist",
+      "category": "Hero Character",
+      "defaultSource": "procedural://articulated-investigator-rig",
+      "customUrl": "",
+      "targetHeight": 2.0,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "sovereign",
+      "label": "Piuu (Cursed Sovereign Form)",
+      "category": "Hero Character",
+      "defaultSource": "procedural://piuu-sovereign",
+      "customUrl": "",
+      "targetHeight": 3.8,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "princess",
+      "label": "Piuu (Princess of Piulandia)",
+      "category": "Hero Character",
+      "defaultSource": "procedural://piuu-princess",
+      "customUrl": "",
+      "targetHeight": 2.5,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "bone_throne",
+      "label": "The Bone Throne",
+      "category": "Hero Landmark",
+      "defaultSource": "procedural://bone-throne",
+      "customUrl": "",
+      "targetHeight": 9.8,
+      "license": "Project Original (Self-contained)"
+    },
+    {
+      "id": "palace",
+      "label": "Palace of Piulandia",
+      "category": "Hero Landmark",
+      "defaultSource": "procedural://palace-of-piulandia",
+      "customUrl": "",
+      "targetHeight": 26.0,
+      "license": "Project Original (Self-contained)"
+    }
+  ]
+}
