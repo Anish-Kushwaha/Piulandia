@@ -150,8 +150,20 @@ class PiukistanGame {
     window.addEventListener('resize', () => this.onResize());
 
     this.applySettings(this.state.data.settings);
-    this.loadRealm(this.state.data.currentRealm || 'last_road', true);
+
+    // Render the companion site before generating the 3D realm. This lets the
+    // browser paint a usable page even if WebGL/world construction is slow or fails.
     this.renderTitleScreen();
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        try {
+          this.loadRealm(this.state.data.currentRealm || 'last_road', true);
+        } catch (err) {
+          console.error('Piukistan world startup failed:', err);
+          this.showStartupWarning('The website is available, but the 3D world could not finish loading. Try reloading or using a WebGL-enabled browser.');
+        }
+      });
+    });
 
     // Expose read-only debug/QA handle for automated verification without cheating gameplay
     (window as unknown as Record<string, unknown>).__PIUKISTAN_QA__ = {
@@ -178,6 +190,14 @@ class PiukistanGame {
       <div class="loading-title">PIUKISTAN</div>
       <div class="loading-sub">${message}</div>
     </div>`;
+  }
+
+  private showStartupWarning(message: string): void {
+    const notice = document.createElement('div');
+    notice.className = 'startup-warning';
+    notice.setAttribute('role', 'status');
+    notice.textContent = message;
+    this.uiLayer.appendChild(notice);
   }
 
   private attachGlobalShortcuts(): void {
@@ -1024,5 +1044,17 @@ class PiukistanGame {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  new PiukistanGame();
+  try {
+    new PiukistanGame();
+  } catch (err) {
+    console.error('Piukistan failed to start:', err);
+    const layer = document.getElementById('ui-layer');
+    if (layer) {
+      layer.innerHTML = `
+        <div class="loading-screen" role="alert">
+          <div class="loading-title">PIUKISTAN</div>
+          <div class="loading-sub">The 3D experience could not start in this browser. Please enable WebGL and reload the page.</div>
+        </div>`;
+    }
+  }
 });
