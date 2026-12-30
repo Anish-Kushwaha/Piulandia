@@ -989,3 +989,22 @@ body,
     display: none;
   }
 }
+
+
+/* Non-blocking notice shown when the companion site loads but 3D startup fails */
+.startup-warning {
+  position: fixed;
+  z-index: 1000;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 2rem));
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(242, 207, 132, 0.65);
+  background: rgba(13, 10, 12, 0.96);
+  color: #f5ecdc;
+  font: 0.92rem/1.5 var(--font-body);
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
