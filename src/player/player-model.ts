@@ -249,17 +249,18 @@ export function createPlayerModel(): PlayerRig {
   root.add(shieldAura);
 
   const pulseRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.62, 1.0, 42),
+    new THREE.RingGeometry(0.86, 1.0, 48),
     new THREE.MeshBasicMaterial({
-      color: 0xffe4a0,
+      color: 0xffe49e,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     })
   );
   pulseRing.rotation.x = -Math.PI / 2;
-  pulseRing.position.y = 0.14;
+  pulseRing.position.y = 0.16;
   root.add(pulseRing);
 
   return {
