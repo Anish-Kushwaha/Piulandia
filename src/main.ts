@@ -15,7 +15,7 @@ import type {
   RealmConfig,
   RealmId,
 } from './core/types';
-import { createGameRenderer, applyQualitySettings } from './core/renderer';
+import { createGameRenderer, applyQualitySettings, type RenderPipeline } from './core/renderer';
 import { TextureLibrary } from './core/textures';
 import { disposeObjectTree } from './core/asset-manager';
 import { AudioManager } from './core/audio-manager';
@@ -31,6 +31,7 @@ import { createAmbientParticles, type AmbientParticles } from './world/vfx';
 import { ICONS } from './ui/icons';
 import { renderJournalModal } from './ui/journal-view';
 import { createMobileControls, shouldShowTouchControls } from './ui/mobile-controls';
+import { renderCompanionWebsite } from './ui/site-view';
 
 const REALMS = realmsData.realms as RealmConfig[];
 const REALM_MAP = new Map<RealmId, RealmConfig>(REALMS.map((r) => [r.id, r]));
@@ -43,7 +44,7 @@ const ITEM_MAP = new Map<string, ItemDef>((itemsData.items as ItemDef[]).map((i)
 class PiukistanGame {
   private canvas: HTMLCanvasElement;
   private uiLayer: HTMLElement;
-  private renderer!: THREE.WebGLRenderer;
+  private pipeline!: RenderPipeline;
   private scene = new THREE.Scene();
   private camera: THREE.PerspectiveCamera;
   private textures = new TextureLibrary();
@@ -106,15 +107,14 @@ class PiukistanGame {
       console.warn('Runtime data validation warnings:', issues);
     }
 
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 240);
     try {
-      const created = createGameRenderer(this.canvas);
-      this.renderer = created.renderer;
+      this.pipeline = createGameRenderer(this.canvas, this.scene, this.camera);
     } catch (err) {
       this.showFatalError('WebGL could not initialize on this device or browser.', err);
       throw err;
     }
 
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 220);
     this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.camera.near = 2;
@@ -210,13 +210,13 @@ class PiukistanGame {
   private onResize(): void {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
-    applyQualitySettings(this.renderer, this.state.data.settings.quality, this.state.data.settings.brightness);
+    applyQualitySettings(this.pipeline, this.state.data.settings.quality, this.state.data.settings.brightness);
   }
 
   private applySettings(settings: Partial<GameSettings>): void {
     this.state.data.settings = { ...this.state.data.settings, ...settings };
     this.state.save();
-    this.qualityInfo = applyQualitySettings(this.renderer, this.state.data.settings.quality, this.state.data.settings.brightness);
+    this.qualityInfo = applyQualitySettings(this.pipeline, this.state.data.settings.quality, this.state.data.settings.brightness);
     this.sunLight.shadow.mapSize.set(this.qualityInfo.shadowSize, this.qualityInfo.shadowSize);
     this.audio.applySettings(this.state.data.settings);
     this.camRig.configure(this.state.data.settings.cameraSensitivity, this.state.data.settings.invertY);
@@ -643,27 +643,14 @@ class PiukistanGame {
     this.uiLayer.innerHTML = '';
 
     const saved = hasSavedGame();
-    const wrap = document.createElement('div');
-    wrap.className = 'title-overlay';
-    wrap.innerHTML = `<div class="title-crest">${ICONS.crest}</div>
-      <h1 class="title-heading">PIUKISTAN</h1>
-      <div class="title-sub">The Truth of Piuu</div>
-      <div class="title-actions">
-        ${saved ? `<button id="btn-continue" class="menu-btn primary">Continue Journey</button>` : ''}
-        <button id="btn-new" class="menu-btn ${saved ? '' : 'primary'}">New Journey</button>
-        <button id="btn-title-memories" class="menu-btn">Memory Archive</button>
-        <button id="btn-title-settings" class="menu-btn">Settings</button>
-        <button id="btn-title-credits" class="menu-btn">Credits</button>
-      </div>
-      <div class="title-footer">Anish-Kushwaha &middot; Piulandia</div>`;
-
-    this.uiLayer.appendChild(wrap);
-
+    const savedRealmBackup = this.state.data.currentRealm;
     const startGame = (isNew: boolean) => {
       this.audio.unlock();
       if (isNew) {
         this.state.resetJourney();
         this.loadRealm('last_road', true);
+      } else {
+        this.loadRealm(savedRealmBackup || 'last_road', true);
       }
       this.state.inTitle = false;
       this.renderHUD();
@@ -677,28 +664,37 @@ class PiukistanGame {
       }
     };
 
-    wrap.querySelector('#btn-continue')?.addEventListener('click', () => startGame(false));
-    wrap.querySelector('#btn-new')?.addEventListener('click', () => startGame(true));
-    wrap.querySelector('#btn-title-memories')?.addEventListener('click', () => {
-      renderJournalModal(this.uiLayer, this.state, 'memories', {
-        onClose: () => this.renderTitleScreen(),
-        onTravel: (rId) => { this.state.inTitle = false; this.loadRealm(rId, false); },
-        onUpdateSettings: (p) => this.applySettings(p),
-      });
-    });
-    wrap.querySelector('#btn-title-settings')?.addEventListener('click', () => {
-      renderJournalModal(this.uiLayer, this.state, 'settings', {
-        onClose: () => this.renderTitleScreen(),
-        onTravel: () => {},
-        onUpdateSettings: (p) => this.applySettings(p),
-      });
-    });
-    wrap.querySelector('#btn-title-credits')?.addEventListener('click', () => {
-      renderJournalModal(this.uiLayer, this.state, 'credits', {
-        onClose: () => this.renderTitleScreen(),
-        onTravel: () => {},
-        onUpdateSettings: (p) => this.applySettings(p),
-      });
+    renderCompanionWebsite(this.uiLayer, {
+      hasSave: saved,
+      onPlay: (isNew) => startGame(isNew),
+      onPreviewRealm: (rId) => {
+        const backupUnlocked = [...this.state.data.unlockedRealms];
+        this.loadRealm(rId, true);
+        this.state.data.currentRealm = savedRealmBackup;
+        this.state.data.unlockedRealms = backupUnlocked;
+        this.state.save();
+      },
+      onOpenMemories: () => {
+        renderJournalModal(this.uiLayer, this.state, 'memories', {
+          onClose: () => this.renderTitleScreen(),
+          onTravel: (rId) => { this.state.inTitle = false; this.loadRealm(rId, false); },
+          onUpdateSettings: (p) => this.applySettings(p),
+        });
+      },
+      onOpenSettings: () => {
+        renderJournalModal(this.uiLayer, this.state, 'settings', {
+          onClose: () => this.renderTitleScreen(),
+          onTravel: () => {},
+          onUpdateSettings: (p) => this.applySettings(p),
+        });
+      },
+      onOpenCredits: () => {
+        renderJournalModal(this.uiLayer, this.state, 'credits', {
+          onClose: () => this.renderTitleScreen(),
+          onTravel: () => {},
+          onUpdateSettings: (p) => this.applySettings(p),
+        });
+      },
     });
     this.syncMobileControls();
   }
@@ -839,7 +835,7 @@ class PiukistanGame {
       this.camera.lookAt(0, 2.5, -14);
       this.builtRealm?.updaters.forEach((fn) => fn(this.elapsed, dt));
       this.particles?.update(dt, this.elapsed);
-      this.renderer.render(this.scene, this.camera);
+      this.pipeline.render(this.scene, this.camera);
       return;
     }
 
@@ -877,7 +873,7 @@ class PiukistanGame {
       this.camera.position.set(Math.sin(p * 0.6) * 4.5, 4.4 + p * 2.2, 6 - walkT * 10);
       this.camera.lookAt(0, 3.8, -28);
       this.particles?.update(dt, this.elapsed);
-      this.renderer.render(this.scene, this.camera);
+      this.pipeline.render(this.scene, this.camera);
 
       if (this.returnAnimTime >= 11.5) {
         this.returnAnimTime = -1;
@@ -1023,7 +1019,7 @@ class PiukistanGame {
       }
     }
 
-    this.renderer.render(this.scene, this.camera);
+    this.pipeline.render(this.scene, this.camera);
   };
 }
 

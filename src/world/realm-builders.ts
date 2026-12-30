@@ -64,13 +64,50 @@ function addPillar(
   height: number,
   mat: THREE.Material
 ): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.85, radius, height, 8), mat);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.45, 0.55, radius * 2.45), mat);
+  plinth.position.set(x, 0.275, z);
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.86, radius, height, 14), mat);
   m.position.set(x, height / 2, z);
   m.castShadow = true;
   m.receiveShadow = true;
-  parent.add(m);
-  circles.push({ x, z, r: radius });
+
+  const capital = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.35, 0.45, radius * 2.35), mat);
+  capital.position.set(x, height - 0.12, z);
+  capital.castShadow = true;
+
+  parent.add(plinth, m, capital);
+  circles.push({ x, z, r: radius * 1.1 });
   return m;
+}
+
+function addVolumetricShaft(
+  parent: THREE.Group,
+  x: number,
+  z: number,
+  colorHex: string,
+  height = 18,
+  radiusBottom = 4.2,
+  opacity = 0.065
+): THREE.Mesh {
+  const shaft = new THREE.Mesh(
+    new THREE.ConeGeometry(radiusBottom, height, 20, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: new THREE.Color(colorHex),
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  shaft.position.set(x, height * 0.46, z);
+  shaft.rotation.z = 0.24;
+  shaft.rotation.x = -0.1;
+  parent.add(shaft);
+  return shaft;
 }
 
 function addWall(
@@ -108,14 +145,14 @@ function addMemoryWisp(
   group.position.set(x, 1.35, z);
   const col = new THREE.Color(colorHex);
   const orb = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.32, 0),
-    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: collected ? 0.25 : 0.92 })
+    new THREE.OctahedronGeometry(0.32, 1),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: collected ? 0.25 : 0.95 })
   );
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.55, 0.03, 6, 20),
-    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: collected ? 0.1 : 0.65 })
+    new THREE.TorusGeometry(0.55, 0.032, 8, 28),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: collected ? 0.1 : 0.72 })
   );
-  const light = new THREE.PointLight(col, collected ? 0.5 : 4.2, 8, 1.6);
+  const light = new THREE.PointLight(col, collected ? 0.5 : 5.5, 10, 1.5);
   group.add(orb, ring, light);
   parent.add(group);
 
@@ -161,35 +198,40 @@ function addPuzzleNode(
   updaters: Array<(t: number, dt: number) => void>
 ): void {
   const col = new THREE.Color(accentHex);
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3f3d42, roughness: 0.78 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.72, 1.25, 6), stoneMat);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x454249, roughness: 0.7, metalness: 0.12 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.74, 1.25, 10), stoneMat);
   base.position.set(x, 0.62, z);
   base.castShadow = true;
   base.receiveShadow = true;
-  parent.add(base);
-  circles.push({ x, z, r: 0.72 });
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 8, 18), stoneMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(x, 1.24, z);
+  parent.add(base, collar);
+  circles.push({ x, z, r: 0.75 });
 
   const crystal = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.32, 0),
-    new THREE.MeshStandardMaterial({
-      color: isLit ? col : 0x555259,
+    new THREE.OctahedronGeometry(0.32, 1),
+    new THREE.MeshPhysicalMaterial({
+      color: isLit ? col : 0x5c5861,
       emissive: isLit ? col : 0x111115,
-      emissiveIntensity: isLit ? 1.4 : 0.15,
-      roughness: 0.25,
+      emissiveIntensity: isLit ? 1.8 : 0.16,
+      roughness: 0.15,
+      metalness: 0.35,
+      clearcoat: 1.0,
     })
   );
-  crystal.position.set(x, 1.72, z);
+  crystal.position.set(x, 1.74, z);
   parent.add(crystal);
 
   const flame = new THREE.Mesh(
-    new THREE.ConeGeometry(0.26, 0.75, 6),
-    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isLit ? 0.85 : 0 })
+    new THREE.ConeGeometry(0.26, 0.82, 8),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isLit ? 0.92 : 0 })
   );
-  flame.position.set(x, 2.2, z);
+  flame.position.set(x, 2.24, z);
   parent.add(flame);
 
-  const light = new THREE.PointLight(col, isLit ? 6.5 : 0.4, 10, 1.5);
-  light.position.set(x, 2.1, z);
+  const light = new THREE.PointLight(col, isLit ? 8.2 : 0.45, 12, 1.4);
+  light.position.set(x, 2.15, z);
   parent.add(light);
 
   nodeMap.set(stepId, { flame, light, crystal });
@@ -208,7 +250,7 @@ function addPuzzleNode(
   interactables.push(interact);
   updaters.push((t) => {
     crystal.rotation.y = t * 1.1 + x;
-    crystal.position.y = 1.72 + Math.sin(t * 2.5 + z) * 0.08;
+    crystal.position.y = 1.74 + Math.sin(t * 2.5 + z) * 0.08;
     if ((flame.material as THREE.MeshBasicMaterial).opacity > 0.1) {
       flame.scale.y = 0.9 + Math.sin(t * 9 + x) * 0.16;
     }
@@ -216,20 +258,62 @@ function addPuzzleNode(
 }
 
 function addDistantVistaMountains(parent: THREE.Group, colorHex: string, healed: boolean): void {
-  const mat = new THREE.MeshStandardMaterial({
-    color: healed ? 0x617d63 : new THREE.Color(colorHex).multiplyScalar(0.55),
-    roughness: 0.95,
-  });
-  for (let i = 0; i < 16; i++) {
-    const ang = (i / 16) * Math.PI * 2;
-    const dist = 54 + (i % 3) * 12;
-    const h = 18 + (i % 4) * 11;
-    const r = 10 + (i % 3) * 6;
-    const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mat);
-    peak.position.set(Math.cos(ang) * dist, h * 0.42, Math.sin(ang) * dist);
-    peak.rotation.y = ang * 1.7;
-    parent.add(peak);
+  // Multi-octave continuous mountain horizon ring (replaces simple cone pyramids)
+  const geo = new THREE.CylinderGeometry(72, 84, 34, 96, 5, true);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ang = Math.atan2(z, x);
+    if (y > 0) {
+      const ridge =
+        Math.sin(ang * 5) * 9.5 +
+        Math.cos(ang * 11 + 1.4) * 5.2 +
+        Math.sin(ang * 23 + 0.7) * 2.6 +
+        Math.cos(ang * 37) * 1.4;
+      pos.setY(i, y + ridge);
+      const pull = 1 + Math.sin(ang * 7) * 0.08;
+      pos.setX(i, x * pull);
+      pos.setZ(i, z * pull);
+    }
   }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color: healed ? 0x5c7560 : new THREE.Color(colorHex).multiplyScalar(0.75),
+    roughness: 0.94,
+    metalness: 0.05,
+    side: THREE.BackSide,
+  });
+  const ring = new THREE.Mesh(geo, mat);
+  ring.position.y = 9;
+  parent.add(ring);
+}
+
+function addWeatheredRubble(parent: THREE.Group, colorHex: string): void {
+  const geo = new THREE.DodecahedronGeometry(0.45, 1);
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(colorHex).multiplyScalar(0.85),
+    roughness: 0.86,
+    metalness: 0.08,
+  });
+  const count = 64;
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  inst.castShadow = true;
+  inst.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < count; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (4.1 + (i % 7) * 2.4 + Math.sin(i * 3.1) * 0.8);
+    const z = -26 + (i * 0.88) % 54;
+    const s = 0.35 + ((i * 19) % 10) * 0.095;
+    dummy.position.set(x, s * 0.25, z);
+    dummy.scale.set(s * 1.35, s * 0.65, s);
+    dummy.rotation.set(i * 0.4, i * 1.1, i * 0.3);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  }
+  parent.add(inst);
 }
 
 function addHealedBlossoms(parent: THREE.Group): void {
@@ -302,52 +386,71 @@ export function buildRealmScene(
   );
   group.add(skyDome);
 
-  // Ground plane with procedural PBR texture
+  // Ground plane with 512px Sobel normal-mapped PBR texture
   const groundPbr = textures.getGround(realm.id, activeGroundHex, activeAccentHex, 14, 14);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 140),
+    new THREE.PlaneGeometry(160, 160),
     new THREE.MeshStandardMaterial({
       map: groundPbr.map,
-      bumpMap: groundPbr.bumpMap,
-      bumpScale: 0.14,
+      normalMap: groundPbr.normalMap,
+      normalScale: new THREE.Vector2(1.15, 1.15),
       roughnessMap: groundPbr.roughnessMap,
-      roughness: 0.88,
-      metalness: 0.05,
+      roughness: 0.9,
+      metalness: 0.06,
     })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
 
-  const stonePbr = textures.getStone(realm.id, healed ? '#c8bca6' : '#3a3a42', healed ? '#8a7e6b' : '#1b1a1f', 3, 3);
+  const stonePbr = textures.getStone(realm.id, healed ? '#d1c4ad' : '#404049', healed ? '#8c806c' : '#1b1a20', 3, 3, false);
   const stoneMat = new THREE.MeshStandardMaterial({
     map: stonePbr.map,
-    bumpMap: stonePbr.bumpMap,
-    bumpScale: 0.12,
+    normalMap: stonePbr.normalMap,
+    normalScale: new THREE.Vector2(1.2, 1.2),
     roughnessMap: stonePbr.roughnessMap,
-    roughness: 0.82,
-    metalness: 0.08,
+    roughness: 0.78,
+    metalness: 0.12,
   });
 
-  // Central sightline roadway leading toward landmark / portal
-  const roadPbr = textures.getStone(`${realm.id}_road`, healed ? '#d6c9b2' : '#4a4a52', '#202026', 2, 10);
+  // Central wet cobblestone roadway reflecting moonlight, HDR sky IBL, and lantern light
+  const roadPbr = textures.getStone(`${realm.id}_road`, healed ? '#d8cab2' : '#484952', '#1c1d22', 2, 10, !healed);
   const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.5, 62),
-    new THREE.MeshStandardMaterial({
+    new THREE.PlaneGeometry(6.5, 64),
+    new THREE.MeshPhysicalMaterial({
       map: roadPbr.map,
-      bumpMap: roadPbr.bumpMap,
-      bumpScale: 0.08,
-      roughness: 0.78,
+      normalMap: roadPbr.normalMap,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+      roughnessMap: roadPbr.roughnessMap,
+      roughness: healed ? 0.74 : 0.56,
+      metalness: healed ? 0.05 : 0.12,
+      clearcoat: healed ? 0.05 : 0.28,
+      clearcoatRoughness: 0.34,
     })
   );
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.03, 0);
+  road.position.set(0, 0.035, 0);
   road.receiveShadow = true;
   group.add(road);
 
-  // Distant horizon silhouettes
+  // Raised bevelled stone curbs flanking the main sightline path
+  const curbGeo = new THREE.BoxGeometry(0.45, 0.22, 62);
+  for (const side of [-1, 1]) {
+    const curb = new THREE.Mesh(curbGeo, stoneMat);
+    curb.position.set(side * 3.45, 0.1, 0);
+    curb.castShadow = true;
+    curb.receiveShadow = true;
+    group.add(curb);
+  }
+
+  // Distant continuous ridged mountain horizon & volumetric light shafts
   if (realm.id !== 'throne_hollow') {
     addDistantVistaMountains(group, realm.theme.fogColor, healed);
+    addWeatheredRubble(group, activeGroundHex);
+    addVolumetricShaft(group, -6, 6, healed ? '#ffe6ad' : realm.theme.sunColor, 20, 4.6, healed ? 0.055 : 0.05);
+    addVolumetricShaft(group, 5, -14, healed ? '#ffe6ad' : realm.theme.accentColor, 22, 5.2, healed ? 0.06 : 0.055);
+  } else {
+    addVolumetricShaft(group, 0, -10, healed ? '#ffe6a8' : '#e05252', 26, 7.5, healed ? 0.08 : 0.06);
   }
   if (healed) {
     addHealedBlossoms(group);
@@ -539,7 +642,7 @@ export function buildRealmScene(
     }
   } else if (realm.id === 'ashfall_wastes') {
     const woodPbr = textures.getWood('#3a2e28', 2, 2);
-    const woodMat = new THREE.MeshStandardMaterial({ map: woodPbr.map, bumpMap: woodPbr.bumpMap, roughness: 0.9 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodPbr.map, normalMap: woodPbr.normalMap, roughnessMap: woodPbr.roughnessMap, roughness: 0.88 });
     // Ruined village homes / schoolhouse shells
     addWall(group, boxes, -12, 12, 6, 3.6, 0.8, stoneMat);
     addWall(group, boxes, -14.6, 8.5, 0.8, 3.2, 6.5, stoneMat);
@@ -614,18 +717,26 @@ export function buildRealmScene(
       });
     }
   } else if (realm.id === 'hollow_marsh') {
-    // Reflective black water plane surrounding wooden boardwalk
+    // Reflective rippling black water plane surrounding wooden boardwalk
+    const waterNormal = textures.getWaterNormal(14, 14);
     const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(130, 130),
-      new THREE.MeshStandardMaterial({
-        color: healed ? 0x2f6d7d : 0x061316,
-        roughness: 0.14,
-        metalness: 0.72,
+      new THREE.PlaneGeometry(140, 140),
+      new THREE.MeshPhysicalMaterial({
+        color: healed ? 0x2c6d7e : 0x051215,
+        normalMap: waterNormal,
+        normalScale: new THREE.Vector2(0.42, 0.42),
+        roughness: 0.08,
+        metalness: 0.85,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
       })
     );
     water.rotation.x = -Math.PI / 2;
     water.position.y = -0.08;
     group.add(water);
+    updaters.push((t) => {
+      waterNormal.offset.set(t * 0.025, t * 0.015);
+    });
     // Raise boardwalk road slightly above water
     road.position.y = 0.08;
 
