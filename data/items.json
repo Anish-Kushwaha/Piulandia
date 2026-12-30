@@ -1,0 +1,94 @@
+{
+  "items": [
+    {
+      "id": "seal_memory",
+      "name": "Seal of Memory",
+      "kind": "seal",
+      "realmId": "last_road",
+      "symbol": "crescent",
+      "color": "#9cc0f0",
+      "description": "A silver crescent etched with faint laughter. The first crack in the legend."
+    },
+    {
+      "id": "seal_compassion",
+      "name": "Seal of Compassion",
+      "kind": "seal",
+      "realmId": "ashfall_wastes",
+      "symbol": "hearth",
+      "color": "#f0a462",
+      "description": "Warm amber glass forged from the hearth of a vanished market street."
+    },
+    {
+      "id": "seal_kingdom",
+      "name": "Seal of Kingdom",
+      "kind": "seal",
+      "realmId": "hollow_marsh",
+      "symbol": "crest",
+      "color": "#7fd4d0",
+      "description": "A tarnished bronze emblem bearing the true crest of Piulandia."
+    },
+    {
+      "id": "seal_courage",
+      "name": "Seal of Courage",
+      "kind": "seal",
+      "realmId": "bramblewood",
+      "symbol": "shield",
+      "color": "#9aa8f5",
+      "description": "A knotted moonwood talisman carried by one who refused to abandon her people."
+    },
+    {
+      "id": "seal_identity",
+      "name": "Seal of Identity",
+      "kind": "seal",
+      "realmId": "veil_of_sorrows",
+      "symbol": "mirror",
+      "color": "#f2dfb0",
+      "description": "An uncracked mirror shard reflecting a human face beneath the horns."
+    },
+    {
+      "id": "seal_truth",
+      "name": "Seal of Truth",
+      "kind": "seal",
+      "realmId": "bone_orchard",
+      "symbol": "quill",
+      "color": "#e8d29c",
+      "description": "A pale ivory seal proving the Sovereign myth was forged over a prisoner's grief."
+    },
+    {
+      "id": "seal_freedom",
+      "name": "Seal of Freedom",
+      "kind": "seal",
+      "realmId": "forgotten_piulandia",
+      "symbol": "crown",
+      "color": "#ffd566",
+      "description": "A golden blossom-crown from the Palace gardens, ready to break the Bone Throne."
+    },
+    {
+      "id": "art_wooden_horse",
+      "name": "Charred Wooden Horse",
+      "kind": "artifact",
+      "realmId": "ashfall_wastes",
+      "symbol": "horse",
+      "color": "#b88961",
+      "description": "A small child's toy recovered beside the ruined schoolhouse."
+    },
+    {
+      "id": "art_ferry_token",
+      "name": "Ferryman's Obol",
+      "kind": "artifact",
+      "realmId": "hollow_marsh",
+      "symbol": "coin",
+      "color": "#d4b46c",
+      "description": "A warm river coin stamped with an unknown sunrise."
+    },
+    {
+      "id": "art_palace_ribbon",
+      "name": "Faded Royal Ribbon",
+      "kind": "artifact",
+      "realmId": "forgotten_piulandia",
+      "symbol": "ribbon",
+      "color": "#e8c488",
+      "description": "Gold-threaded silk tied once to a princess's wrist."
+    }
+  ]
+}

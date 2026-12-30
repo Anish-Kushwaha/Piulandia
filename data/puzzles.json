@@ -1,0 +1,98 @@
+{
+  "puzzles": [
+    {
+      "id": "puzzle_last_road",
+      "realmId": "last_road",
+      "type": "light",
+      "title": "Waystone Braziers",
+      "hint": "Rekindle all three threshold braziers (I, II, III) to break the seal on the Monument Gate.",
+      "ordered": false,
+      "steps": [
+        { "id": "brazier_1", "label": "Brazier I — Moon", "clue": "I" },
+        { "id": "brazier_2", "label": "Brazier II — Road", "clue": "II" },
+        { "id": "brazier_3", "label": "Brazier III — Gate", "clue": "III" }
+      ]
+    },
+    {
+      "id": "puzzle_ashfall",
+      "realmId": "ashfall_wastes",
+      "type": "symbol",
+      "title": "Plinths of Civilization",
+      "hint": "Activate the three carved plinths showing ordinary life before the throne.",
+      "ordered": false,
+      "steps": [
+        { "id": "plinth_home", "label": "Plinth of Home", "clue": "House Mark" },
+        { "id": "plinth_market", "label": "Plinth of Hearth", "clue": "Flame Mark" },
+        { "id": "plinth_school", "label": "Plinth of Children", "clue": "Star Mark" }
+      ]
+    },
+    {
+      "id": "puzzle_marsh",
+      "realmId": "hollow_marsh",
+      "type": "lantern_sequence",
+      "title": "True Memory Beacons",
+      "hint": "Light the beacons in the Ferryman's order: I Hearth -> II Hand -> III Kingdom.",
+      "ordered": true,
+      "steps": [
+        { "id": "beacon_hearth", "label": "I — Hearth Beacon", "clue": "I" },
+        { "id": "beacon_hand", "label": "II — Hand Beacon", "clue": "II" },
+        { "id": "beacon_kingdom", "label": "III — Kingdom Beacon", "clue": "III" }
+      ]
+    },
+    {
+      "id": "puzzle_bramble",
+      "realmId": "bramblewood",
+      "type": "ritual_sequence",
+      "title": "Coven Ritual Circle",
+      "hint": "Awaken the four ritual stones in order: Protect -> Remember -> Endure -> Awaken.",
+      "ordered": true,
+      "steps": [
+        { "id": "rune_protect", "label": "I — Protect", "clue": "I" },
+        { "id": "rune_remember", "label": "II — Remember", "clue": "II" },
+        { "id": "rune_endure", "label": "III — Endure", "clue": "III" },
+        { "id": "rune_awaken", "label": "IV — Awaken", "clue": "IV" }
+      ]
+    },
+    {
+      "id": "puzzle_veil",
+      "realmId": "veil_of_sorrows",
+      "type": "memory_choice",
+      "title": "Fractured Memories",
+      "hint": "Inspect each pedestal and affirm the genuine memory over the false myth.",
+      "ordered": false,
+      "steps": [
+        { "id": "veil_ped_1", "label": "Pedestal of Origin", "clue": "Truth" },
+        { "id": "veil_ped_2", "label": "Pedestal of the Vault", "clue": "Truth" },
+        { "id": "veil_ped_3", "label": "Pedestal of the Crown", "clue": "Truth" }
+      ]
+    },
+    {
+      "id": "puzzle_orchard",
+      "realmId": "bone_orchard",
+      "type": "timeline",
+      "title": "Voice-Bearing Bones",
+      "hint": "Restore Piuu's true timeline: I Princess -> II Curse -> III Exile -> IV Myth.",
+      "ordered": true,
+      "steps": [
+        { "id": "bone_1", "label": "I — The Kind Princess", "clue": "I" },
+        { "id": "bone_2", "label": "II — The Ancient Curse", "clue": "II" },
+        { "id": "bone_3", "label": "III — The Exile", "clue": "III" },
+        { "id": "bone_4", "label": "IV — The Forged Myth", "clue": "IV" }
+      ]
+    },
+    {
+      "id": "puzzle_piulandia",
+      "realmId": "forgotten_piulandia",
+      "type": "memory_walk",
+      "title": "Memory Walk of Piulandia",
+      "hint": "Walk to each glowing Memory Arch to remember Piuu's true life.",
+      "ordered": false,
+      "steps": [
+        { "id": "echo_childhood", "label": "Childhood Courtyard", "clue": "I" },
+        { "id": "echo_gardens", "label": "Palace Gardens", "clue": "II" },
+        { "id": "echo_throne", "label": "Royal Hall", "clue": "III" },
+        { "id": "echo_curse", "label": "Night of the Curse", "clue": "IV" }
+      ]
+    }
+  ]
+}

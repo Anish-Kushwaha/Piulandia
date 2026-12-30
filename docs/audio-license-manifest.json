@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "filename": "procedural://web-audio/piukistan-synth-engine",
+      "sourceUrl": "local://src/core/audio-manager.ts",
+      "artist": "Project Original (Web Audio API)",
+      "license": "Project Original (Self-contained)",
+      "dateAcquired": "2026-12-30",
+      "notes": "Synthesizes Piuu motif, realm drones, environmental wind/ash/water/ember beds, combat, puzzle chimes, and ending theme."
+    }
+  ]
+}

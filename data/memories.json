@@ -1,0 +1,124 @@
+{
+  "memories": [
+    {
+      "id": "mem_myth_sovereign",
+      "title": "The Sovereign of Darkness",
+      "category": "Piukistan",
+      "realmId": "last_road",
+      "excerpt": "The chronicles call her the Devourer of Souls. Beneath the ruined monument sits a carved legend: 'She rules because the darkness chose her.'",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_smiling_children",
+      "title": "A Quiet Smile",
+      "category": "Childhood",
+      "realmId": "last_road",
+      "excerpt": "For one heartbeat, the cold mist parts. A young girl named Piuu stands among laughing children beneath warm stone arches. The myth feels incomplete.",
+      "revisionOf": "mem_myth_sovereign"
+    },
+    {
+      "id": "mem_ash_toys",
+      "title": "Remnants of Home",
+      "category": "Piukistan",
+      "realmId": "ashfall_wastes",
+      "excerpt": "A charred wooden horse lies beside a collapsed school wall. Families once lived here—long before the legends named this a land of monsters.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_mural_princess",
+      "title": "Before the Throne",
+      "category": "Piulandia",
+      "realmId": "ashfall_wastes",
+      "excerpt": "A damaged mural reveals a gentle young woman surrounded by villagers touching her hands. Beneath her name, PIUU, reads: 'Before the throne, there was a princess.'",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_drowned_whisper",
+      "title": "She Tried to Save Us",
+      "category": "The Disaster",
+      "realmId": "hollow_marsh",
+      "excerpt": "The Drowned repeat a single fragile truth through the fog: 'She was trying to save us.'",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_name_piulandia",
+      "title": "The Kingdom of Piulandia",
+      "category": "Piulandia",
+      "realmId": "hollow_marsh",
+      "excerpt": "Through a vision on black water, Piuu refuses royal privilege to walk beside her people. You hear the name of her true home: Piulandia.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_coven_warning",
+      "title": "Not the Demon",
+      "category": "The Curse",
+      "realmId": "bramblewood",
+      "excerpt": "The Bramble Coven laughs at your errand. 'You came hunting the demon. No—you are searching for the girl beneath the legend.'",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_ancient_affliction",
+      "title": "A Stolen Self",
+      "category": "The Curse",
+      "realmId": "bramblewood",
+      "excerpt": "When disaster struck Piulandia, an ancient force targeted Piuu. Her memories were shattered, her body changed, and she was exiled to Piukistan.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_day_it_changed",
+      "title": "The Sealed Vault",
+      "category": "The Disaster",
+      "realmId": "veil_of_sorrows",
+      "excerpt": "Piulandia burned. Refusing to flee, Piuu entered the chamber holding an ancient sealed force to protect her people. Then—a scream and silence.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_begging_for_help",
+      "title": "I Don't Want to Become This",
+      "category": "Transformation",
+      "realmId": "veil_of_sorrows",
+      "excerpt": "Shadows crawl across her hands while her voice fractures. 'I don't want to become this.' The Sovereign identity was forced upon her.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_erased_history",
+      "title": "How Truth Became Myth",
+      "category": "The Truth",
+      "realmId": "bone_orchard",
+      "excerpt": "Her imprisonment was recorded as sovereignty. Her suffering was recast as cruelty. Because there was nowhere else for her to exist, the realm claimed her.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_throne_anchor",
+      "title": "Bound to Bone",
+      "category": "The Curse",
+      "realmId": "bone_orchard",
+      "excerpt": "The Bone Throne is not a seat of pride—it is a lock. As long as Piuu remains bound to it, the curse feeds and remembers nothing of Piulandia.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_palace_childhood",
+      "title": "Courtyard of Sunlight",
+      "category": "Childhood",
+      "realmId": "forgotten_piulandia",
+      "excerpt": "Warm marble, blooming trees, and laughter echoing from empty colonnades. Everything Piuu loved still waits inside this preserved memory.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_final_resistance",
+      "title": "The Last Human Memory",
+      "category": "Transformation",
+      "realmId": "forgotten_piulandia",
+      "excerpt": "She clung to every face in Piulandia until the curse buried her final human memory. When she rose again, only her name remained: Piuu.",
+      "revisionOf": null
+    },
+    {
+      "id": "mem_the_truth_complete",
+      "title": "The Truth of Piuu",
+      "category": "The Truth",
+      "realmId": "throne_hollow",
+      "excerpt": "She was never the evil of the cosmos. She was the kind-hearted Princess of Piulandia—cursed, imprisoned, and finally brought home.",
+      "revisionOf": null
+    }
+  ]
+}

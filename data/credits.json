@@ -1,1 +1,38 @@
-{"title":"Piukistan: The Truth of Piuu","assets":[],"notes":"All gameplay visual assets are locally procedural in the initial production vertical-slice architecture."}
+{
+  "project": "PIUKISTAN: THE TRUTH OF PIUU",
+  "owner": "Anish-Kushwaha",
+  "runtimeDependencies": [
+    {
+      "name": "Three.js",
+      "license": "MIT",
+      "url": "https://threejs.org/",
+      "usage": "3D rendering engine, PBR materials, shadow mapping, particles, lighting"
+    }
+  ],
+  "assets": [
+    {
+      "id": "procedural_geometry_suite",
+      "category": "3D Models & Environments",
+      "source": "Original procedural Three.js geometry authored for Piukistan",
+      "author": "Project Build",
+      "license": "Project Original (Self-contained)",
+      "notes": "Includes Piuu (Sovereign & Princess forms), Investigator protagonist, Bone Throne, Palace of Piulandia, Piukistan Gateway, Curse Entity, enemies, relics, and all 8 realms."
+    },
+    {
+      "id": "procedural_pbr_textures",
+      "category": "Textures & Materials",
+      "source": "Original HTML5 Canvas PBR generators authored in src/core/textures.ts",
+      "author": "Project Build",
+      "license": "Project Original (Self-contained)",
+      "notes": "Generates albedo, bump, and roughness textures offline at runtime. Zero external image requests."
+    },
+    {
+      "id": "procedural_web_audio",
+      "category": "Audio & Music",
+      "source": "Original Web Audio API synthesizer authored in src/core/audio-manager.ts",
+      "author": "Project Build",
+      "license": "Project Original (Self-contained)",
+      "notes": "Synthesizes Piuu's musical motif, realm drones, ambience, footsteps, combat, puzzle chimes, and ending theme with zero external audio downloads."
+    }
+  ]
+}

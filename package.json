@@ -1,10 +1,22 @@
 {
   "name": "piukistan-the-truth-of-piuu",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "description": "PIUKISTAN: THE TRUTH OF PIUU — A story-first 3D dark-fantasy mystery adventure built with Three.js and TypeScript.",
   "scripts": {
-    "start": "python3 -m http.server 4173",
-    "check": "node --check src/main.js && node --check src/game/Game.js && node --check src/game/World3D.js && node --check src/data/realms.js"
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "validate": "node scripts/validate-data.mjs"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
   }
 }

@@ -1,0 +1,93 @@
+{
+  "dialogues": {
+    "prologue": {
+      "speaker": "Chronicler of the Outer Boundary",
+      "lines": [
+        "For countless ages, throughout the vastness of the cosmos, Piukistan has been spoken of only in whispers.",
+        "Legends warn that whoever crosses its threshold disappears from reality itself.",
+        "Every surviving account is scarred and contradictory—yet all point toward one name.",
+        "Piuu. The Demon Sovereign upon the Bone Throne. Find Piuu."
+      ]
+    },
+    "last_road_monument": {
+      "speaker": "Ruined Monument",
+      "lines": [
+        "Etched beneath a figure enthroned in bone: 'The Sovereign of Darkness. The Queen of the Damned.'",
+        "'She rules because the darkness chose her.'",
+        "...Yet on the fractured stone behind the pedestal, a warmer light briefly flickers."
+      ]
+    },
+    "ashfall_mural": {
+      "speaker": "Ancient Mural",
+      "lines": [
+        "Beneath the soot, colors endure: a young woman standing among ordinary people.",
+        "Children gather beside her. Elderly villagers clasp her hands with gentle trust.",
+        "Carved beneath her likeness is one word: PIUU. And below it: 'Before the throne, there was a princess.'"
+      ]
+    },
+    "ferryman": {
+      "speaker": "The Ferryman",
+      "lines": [
+        "Another traveler chasing a shadow's crown...",
+        "Listen to the reeds, investigator. The Drowned do not curse her name—they grieve for her.",
+        "Three lanterns along the black water still burn with her true memory. Light them in order: the Hearth, the Hand, the Kingdom."
+      ]
+    },
+    "coven_witch": {
+      "speaker": "Elder of the Bramble Coven",
+      "lines": [
+        "You cross the roots with lantern and blade. Tell me—you are searching for the demon?",
+        "No. You are searching for the girl.",
+        "Her name is Piuu. Her kingdom was Piulandia, until an ancient curse struck her down and exiled her here.",
+        "Awaken our circle if you still dare carry the truth deeper: Protect. Remember. Endure. Awaken."
+      ]
+    },
+    "veil_whisper": {
+      "speaker": "Corrupted Memory of Piuu",
+      "lines": [
+        "\"My people... I can't leave them...\"",
+        "\"Something is tearing at my voice—I don't want to become this!\"",
+        "\"Please... if anyone hears me... remember my name.\""
+      ]
+    },
+    "archivist": {
+      "speaker": "The Archivist",
+      "lines": [
+        "Every bone here remembers what the outer worlds erased.",
+        "We watched a prisoner become a tyrant in the mouths of strangers.",
+        "Restore the true order of her history—Princess, Curse, Exile, Myth—and learn where the lock is kept."
+      ]
+    },
+    "midpoint_transition": {
+      "speaker": "Memory of Piulandia",
+      "lines": [
+        "You have seen it all: her childhood, her kindness, the catastrophe, and the curse.",
+        "She did not create Piukistan. She did not choose the Bone Throne.",
+        "This journey began as a search for a demon. Now it becomes a rescue.",
+        "Objective Updated: FREE PIUU."
+      ]
+    },
+    "throne_arrival": {
+      "speaker": "Piuu, Bound Sovereign",
+      "lines": [
+        "Centuries of footsteps... all carrying blades.",
+        "Yet you carry the light of a place I am no longer allowed to remember.",
+        "Break the bindings—if the curse will let you."
+      ]
+    },
+    "ending_epilogue": {
+      "speaker": "",
+      "lines": [
+        "They called her the Demon Sovereign of Piukistan.",
+        "They called her the evil of the cosmos.",
+        "They erased the kingdom she came from.",
+        "They forgot the princess.",
+        "But the truth was never gone.",
+        "It was only cursed.",
+        "Her name was Piuu.",
+        "Princess of Piulandia.",
+        "Sovereign of Piukistan no more."
+      ]
+    }
+  }
+}
