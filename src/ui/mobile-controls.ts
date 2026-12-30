@@ -4,9 +4,14 @@ export interface MobileControlHandlers {
   onMove: (x: number, y: number) => void;
   onLook: (dx: number, dy: number) => void;
   onAttack: () => void;
+  onDashStrike: () => void;
   onDodge: () => void;
+  onJump: () => void;
+  onCrouch: () => void;
   onInteract: () => void;
   onPulse: () => void;
+  onHeal: () => void;
+  onLock: () => void;
 }
 
 export function shouldShowTouchControls(mode: TouchMode): boolean {
@@ -19,7 +24,6 @@ export function createMobileControls(handlers: MobileControlHandlers): HTMLEleme
   const root = document.createElement('div');
   root.className = 'mobile-controls';
 
-  // Left virtual joystick
   const joyZone = document.createElement('div');
   joyZone.className = 'joystick-zone';
   const knob = document.createElement('div');
@@ -68,7 +72,6 @@ export function createMobileControls(handlers: MobileControlHandlers): HTMLEleme
   joyZone.addEventListener('touchend', endJoy);
   joyZone.addEventListener('touchcancel', endJoy);
 
-  // Right camera look zone
   const lookZone = document.createElement('div');
   lookZone.className = 'look-zone';
   let lastLX = 0;
@@ -91,12 +94,15 @@ export function createMobileControls(handlers: MobileControlHandlers): HTMLEleme
   }, { passive: true });
   lookZone.addEventListener('touchend', () => { lookId = null; });
 
-  // Action buttons
   const btns = document.createElement('div');
   btns.className = 'touch-buttons';
+  btns.style.gridTemplateColumns = 'repeat(3, 52px)';
   const makeBtn = (label: string, fn: () => void) => {
     const b = document.createElement('button');
     b.className = 'touch-btn';
+    b.style.width = '52px';
+    b.style.height = '52px';
+    b.style.fontSize = '0.6rem';
     b.textContent = label;
     b.addEventListener('touchstart', (e) => {
       e.preventDefault();
@@ -106,7 +112,12 @@ export function createMobileControls(handlers: MobileControlHandlers): HTMLEleme
     return b;
   };
   btns.append(
+    makeBtn('LOCK', handlers.onLock),
+    makeBtn('HEAL', handlers.onHeal),
     makeBtn('PULSE', handlers.onPulse),
+    makeBtn('SNEAK', handlers.onCrouch),
+    makeBtn('DASH', handlers.onDashStrike),
+    makeBtn('JUMP', handlers.onJump),
     makeBtn('USE', handlers.onInteract),
     makeBtn('DODGE', handlers.onDodge),
     makeBtn('STRIKE', handlers.onAttack)

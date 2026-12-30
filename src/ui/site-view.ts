@@ -88,7 +88,7 @@ export function renderCompanionWebsite(container: HTMLElement, cb: SiteCallbacks
           ${REALMS.map(
             (r) => `
             <button class="realm-card" data-realm="${r.id}" style="--accent:${r.theme.accentColor}">
-              <span class="realm-card-roman">Realm ${r.roman}</span>
+              <span class="realm-card-roman">Level ${r.index} &middot; ${r.difficulty?.tier || 'Standard'}</span>
               <span class="realm-card-name">${r.name}</span>
               <span class="realm-card-sub">${r.subtitle}</span>
             </button>`

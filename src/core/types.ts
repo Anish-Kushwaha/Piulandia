@@ -11,6 +11,9 @@ export type RealmId =
 export type QualityPreset = 'low' | 'medium' | 'high' | 'ultra';
 export type TouchMode = 'auto' | 'always' | 'off';
 export type ObjectiveStage = 'FIND_PIUU' | 'FREE_PIUU' | 'HEALED';
+export type DifficultyMode = 'story' | 'normal' | 'hard' | 'nightmare';
+export type FontScale = 'normal' | 'large' | 'xlarge';
+export type KeybindPreset = 'standard' | 'arrows';
 
 export type MemoryCategory =
   | 'Childhood'
@@ -50,6 +53,16 @@ export interface HealedTheme {
   accentColor: string;
 }
 
+export interface RealmDifficulty {
+  tier: string;
+  enemyHpMult: number;
+  enemyDamageMult: number;
+  enemySpeedMult: number;
+  hazardInterval: number; // 0 = no ground hazard
+  hazardDamage: number;
+  hazardRadius: number;
+}
+
 export interface RealmConfig {
   id: RealmId;
   index: number;
@@ -57,6 +70,7 @@ export interface RealmConfig {
   name: string;
   subtitle: string;
   objectiveHint: string;
+  difficulty?: RealmDifficulty;
   nextRealmId: RealmId | null;
   sealId: string | null;
   theme: RealmTheme;
@@ -124,6 +138,13 @@ export interface PuzzleDef {
 
 export interface GameSettings {
   quality: QualityPreset;
+  difficulty: DifficultyMode;
+  hazardsEnabled: boolean;
+  screenShake: boolean;
+  lockOnAssist: boolean;
+  highContrast: boolean;
+  fontScale: FontScale;
+  keybindPreset: KeybindPreset;
   masterVolume: number;
   musicVolume: number;
   sfxVolume: number;
@@ -146,6 +167,9 @@ export interface SaveData {
   objective: ObjectiveStage;
   health: number;
   maxHealth: number;
+  vials: number;
+  maxVials: number;
+  enemiesDefeated: number;
   memories: string[];
   items: string[];
   seals: string[];

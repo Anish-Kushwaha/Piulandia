@@ -3,6 +3,7 @@ import type { BoxCollider, CircleCollider, Interactable, PuzzleDef, RealmConfig 
 import type { TextureLibrary } from '../core/textures';
 import { createRealmPortal, type PortalRig } from './portals';
 import { createCheckpointBrazier, type CheckpointRig } from './checkpoints';
+import { populateExpandedWorld, type HamletAnchor } from './world-population';
 import {
   createBoneThrone,
   createCurseEntity,
@@ -34,6 +35,7 @@ export interface BuiltRealm {
   circles: CircleCollider[];
   boxes: BoxCollider[];
   interactables: Interactable[];
+  hamlets: HamletAnchor[];
   portal: PortalRig | null;
   checkpoint: CheckpointRig;
   sealOrb: THREE.Group | null;
@@ -258,8 +260,8 @@ function addPuzzleNode(
 }
 
 function addDistantVistaMountains(parent: THREE.Group, colorHex: string, healed: boolean): void {
-  // Multi-octave continuous mountain horizon ring (replaces simple cone pyramids)
-  const geo = new THREE.CylinderGeometry(72, 84, 34, 96, 5, true);
+  // Multi-octave continuous mountain horizon ring framing the expanded 144x156 territory
+  const geo = new THREE.CylinderGeometry(156, 176, 54, 112, 6, true);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -381,15 +383,15 @@ export function buildRealmScene(
     !healed && realm.id !== 'throne_hollow'
   );
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(115, 24, 16),
+    new THREE.SphereGeometry(220, 24, 16),
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
   );
   group.add(skyDome);
 
-  // Ground plane with 512px Sobel normal-mapped PBR texture
-  const groundPbr = textures.getGround(realm.id, activeGroundHex, activeAccentHex, 14, 14);
+  // Vast ground plane (340x340) with 512px Sobel normal-mapped PBR texture
+  const groundPbr = textures.getGround(realm.id, activeGroundHex, activeAccentHex, 28, 28);
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(160, 160),
+    new THREE.PlaneGeometry(340, 340),
     new THREE.MeshStandardMaterial({
       map: groundPbr.map,
       normalMap: groundPbr.normalMap,
@@ -443,7 +445,10 @@ export function buildRealmScene(
     group.add(curb);
   }
 
-  // Distant continuous ridged mountain horizon & volumetric light shafts
+  // Distant continuous ridged mountain horizon, volumetric light shafts, houses, trees, & nature
+  const population = populateExpandedWorld(group, realm.id, healed, circles, boxes, textures);
+  updaters.push(...population.updaters);
+
   if (realm.id !== 'throne_hollow') {
     addDistantVistaMountains(group, realm.theme.fogColor, healed);
     addWeatheredRubble(group, activeGroundHex);
@@ -1168,6 +1173,7 @@ export function buildRealmScene(
     circles,
     boxes,
     interactables,
+    hamlets: population.hamlets,
     portal,
     checkpoint,
     sealOrb,

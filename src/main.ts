@@ -28,6 +28,8 @@ import { PlayerController } from './player/controller';
 import { EnemyManager } from './enemies/enemy-manager';
 import { buildRealmScene, type BuiltRealm } from './world/realm-builders';
 import { createAmbientParticles, type AmbientParticles } from './world/vfx';
+import { HazardManager } from './world/hazards';
+import { NpcBotManager } from './world/npc-bots';
 import { ICONS } from './ui/icons';
 import { renderJournalModal } from './ui/journal-view';
 import { createMobileControls, shouldShowTouchControls } from './ui/mobile-controls';
@@ -55,11 +57,18 @@ class PiukistanGame {
   private player: PlayerController;
   private enemyRoot = new THREE.Group();
   private enemyManager: EnemyManager;
+  private hazardRoot = new THREE.Group();
+  private hazardManager: HazardManager;
+  private botRoot = new THREE.Group();
+  private botManager: NpcBotManager;
+  private lockOnEnabled = false;
+  private levelKills = 0;
 
-  // Lighting
+  // Lighting (key + hemisphere + ambient + cool rim light for cinematic 3D depth)
   private ambientLight = new THREE.AmbientLight(0x3a4a66, 0.9);
   private hemiLight = new THREE.HemisphereLight(0x7c90b8, 0x1a1618, 0.65);
-  private sunLight = new THREE.DirectionalLight(0xc8daf0, 1.6);
+  private sunLight = new THREE.DirectionalLight(0xc8daf0, 1.65);
+  private rimLight = new THREE.DirectionalLight(0x9ab8e8, 0.65);
 
   // Guiding lantern wisp
   private guideWisp: THREE.Mesh;
@@ -72,8 +81,8 @@ class PiukistanGame {
 
   // Throne Hollow 4-Phase Final Encounter
   private thronePhase: 0 | 1 | 2 | 3 | 4 | 5 = 0; // 1=Survive, 2=Anchors, 3=CurseEntity, 4=Fracture, 5=Done
-  private curseHp = 240;
-  private curseMaxHp = 240;
+  private curseHp = 260;
+  private curseMaxHp = 260;
   private throneWaveTimer = 0;
   private anchorsLitCount = 0;
   private returnAnimTime = -1;
@@ -90,6 +99,8 @@ class PiukistanGame {
   // DOM refs for lightweight per-frame HUD updates
   private hudHpFill: HTMLElement | null = null;
   private hudStaminaFill: HTMLElement | null = null;
+  private hudVials: HTMLElement | null = null;
+  private hudStealth: HTMLElement | null = null;
   private hudPrompt: HTMLElement | null = null;
   private hudToast: HTMLElement | null = null;
   private hudThroneFill: HTMLElement | null = null;
@@ -107,7 +118,7 @@ class PiukistanGame {
       console.warn('Runtime data validation warnings:', issues);
     }
 
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 240);
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 320);
     try {
       this.pipeline = createGameRenderer(this.canvas, this.scene, this.camera);
     } catch (err) {
@@ -115,21 +126,23 @@ class PiukistanGame {
       throw err;
     }
 
-    this.scene.add(this.ambientLight, this.hemiLight, this.sunLight);
+    this.rimLight.position.set(-28, 22, 36);
+    this.scene.add(this.ambientLight, this.hemiLight, this.sunLight, this.rimLight);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 110;
-    const d = 34;
+    this.sunLight.shadow.camera.far = 140;
+    const d = 46;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
 
     this.scene.add(this.playerRig.root);
-    this.scene.add(this.enemyRoot);
+    this.scene.add(this.enemyRoot, this.hazardRoot, this.botRoot);
     this.enemyManager = new EnemyManager(this.enemyRoot, this.audio);
+    this.hazardManager = new HazardManager(this.hazardRoot);
+    this.botManager = new NpcBotManager(this.botRoot);
 
-    // Subtle guiding golden wisp
     this.guideWisp = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.14, 0),
       new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0.78 })
@@ -137,9 +150,12 @@ class PiukistanGame {
     this.scene.add(this.guideWisp);
 
     this.player = new PlayerController(this.playerRig, this.state, this.audio, {
-      onAttackHit: (heavy, range, damage) => this.handlePlayerAttack(heavy, range, damage),
+      onAttackHit: (heavy, range, damage, stealthBonus) =>
+        this.handlePlayerAttack(heavy, range, damage, stealthBonus),
       onPulseWave: (center, radius) => this.handlePulseWave(center, radius),
       onInteract: () => this.handleInteract(),
+      onHeal: () => this.handleUseVial(),
+      onToggleLock: () => this.handleToggleLock(),
     });
 
     this.player.attachKeyboard();
@@ -240,7 +256,16 @@ class PiukistanGame {
     this.sunLight.shadow.mapSize.set(this.qualityInfo.shadowSize, this.qualityInfo.shadowSize);
     this.audio.applySettings(this.state.data.settings);
     this.camRig.configure(this.state.data.settings.cameraSensitivity, this.state.data.settings.invertY);
+    document.body.classList.toggle('font-large', this.state.data.settings.fontScale === 'large');
+    document.body.classList.toggle('font-xlarge', this.state.data.settings.fontScale === 'xlarge');
+    document.body.classList.toggle('high-contrast', this.state.data.settings.highContrast);
     this.syncMobileControls();
+  }
+
+  private addSafeShake(amount: number): void {
+    if (this.state.data.settings.screenShake && !this.state.data.settings.reducedMotion) {
+      this.camRig.addShake(amount);
+    }
   }
 
   private syncMobileControls(): void {
@@ -250,9 +275,14 @@ class PiukistanGame {
         onMove: (x, y) => { this.player.mobileMove.x = x; this.player.mobileMove.y = y; },
         onLook: (dx, dy) => this.camRig.applyDelta(dx, dy),
         onAttack: () => this.player.triggerAttack(false),
+        onDashStrike: () => this.player.triggerDashStrike(),
         onDodge: () => this.player.triggerDodge(),
+        onJump: () => this.player.triggerJump(),
+        onCrouch: () => this.player.toggleCrouch(),
         onInteract: () => this.player.triggerInteract(),
         onPulse: () => this.player.triggerPulse(),
+        onHeal: () => this.player.triggerHeal(),
+        onLock: () => this.player.triggerLock(),
       });
       this.uiLayer.appendChild(this.mobileEl);
     } else if (!show && this.mobileEl) {
@@ -278,13 +308,78 @@ class PiukistanGame {
     }
   }
 
+  private getDynamicAdvice(realm: RealmConfig): string {
+    if (this.state.data.healedMode) {
+      return 'Piukistan is free. Wander among the cottages, blossoms, and lanterns—or revisit any healed realm from your Map.';
+    }
+    if (realm.id === 'throne_hollow') {
+      if (this.thronePhase === 1) return 'Clear the Curse Thralls guarding the sanctum ring first.';
+      if (this.thronePhase === 2) return `Channel all four golden Memory Anchors (${this.anchorsLitCount}/4 lit) to weaken the curse.`;
+      if (this.thronePhase === 3) return 'The Curse Entity is exposed! Strike it or trigger Relic Pulse (V). Press T to lock on.';
+      return 'Shatter the glowing crimson Fracture Crystal at the base of the Bone Throne!';
+    }
+    const puzzle = PUZZLE_BY_REALM.get(realm.id);
+    if (puzzle && !this.state.data.solvedPuzzles.includes(puzzle.id)) {
+      const done = (this.state.data.puzzleStates[puzzle.id] || []).length;
+      return `Next Step (${done}/${puzzle.steps.length}): ${puzzle.hint}`;
+    }
+    if (realm.sealId && !this.state.data.seals.includes(realm.sealId)) {
+      return 'The realm ritual is complete! Follow the golden wisp to claim the Restoration Seal ahead.';
+    }
+    return `The passage deeper is open! Head north through the glowing Portal Gate to reach Level ${realm.index + 1}.`;
+  }
+
+  private renderLevelCompleteModal(nextId: RealmId): void {
+    const cur = this.currentRealmConfig;
+    const nxt = REALM_MAP.get(nextId);
+    if (!nxt) {
+      this.loadRealm(nextId, false);
+      return;
+    }
+    this.state.paused = true;
+    this.syncMobileControls();
+    const bd = document.createElement('div');
+    bd.className = 'modal-backdrop';
+    bd.innerHTML = `<div class="dark-modal">
+      <div style="text-align:center;color:var(--brass);font-family:var(--font-display);font-size:0.78rem;letter-spacing:0.24em;">LEVEL ${cur.index} COMPLETE</div>
+      <h2 style="margin-top:0.25rem;">${cur.name}</h2>
+      <div class="level-complete-stats">
+        <div class="lc-stat"><div class="lc-val">${this.levelKills}</div><div class="lc-lbl">Banished</div></div>
+        <div class="lc-stat"><div class="lc-val">${this.state.data.seals.length}/7</div><div class="lc-lbl">Seals</div></div>
+        <div class="lc-stat"><div class="lc-val">${this.state.data.memories.length}/15</div><div class="lc-lbl">Memories</div></div>
+      </div>
+      <p style="text-align:center;font-size:0.92rem;color:var(--muted);margin-bottom:1.1rem;">
+        Next: <strong style="color:var(--ivory);">Level ${nxt.index} &mdash; ${nxt.name}</strong><br/>
+        Difficulty Tier: <strong style="color:var(--brass-bright);">${nxt.difficulty?.tier || 'Rising'}</strong>
+      </p>
+      <div class="title-actions" style="width:100%;">
+        <button id="lc-proceed" class="menu-btn primary">Enter Level ${nxt.index}</button>
+        <button id="lc-stay" class="menu-btn">Keep Exploring</button>
+      </div>
+    </div>`;
+    this.uiLayer.appendChild(bd);
+    bd.querySelector('#lc-proceed')?.addEventListener('click', () => {
+      bd.remove();
+      this.state.paused = false;
+      this.state.data.vials = this.state.data.maxVials;
+      this.loadRealm(nextId, false);
+    });
+    bd.querySelector('#lc-stay')?.addEventListener('click', () => {
+      bd.remove();
+      this.state.paused = false;
+      this.syncMobileControls();
+    });
+  }
+
   private loadRealm(realmId: RealmId, silent = false): void {
     const cfg = REALM_MAP.get(realmId) || REALMS[0];
     this.currentRealmConfig = cfg;
     this.state.data.currentRealm = cfg.id;
     this.state.unlockRealm(cfg.id);
+    this.levelKills = 0;
+    this.lockOnEnabled = false;
+    this.hazardManager.clear();
 
-    // Cleanly dispose previous realm resources
     if (this.builtRealm) {
       this.scene.remove(this.builtRealm.group);
       disposeObjectTree(this.builtRealm.group);
@@ -310,6 +405,8 @@ class PiukistanGame {
     this.sunLight.color.set(healed ? ht.sunColor : t.sunColor);
     this.sunLight.intensity = healed ? ht.sunIntensity : t.sunIntensity;
     this.sunLight.position.set(t.sunPos[0], t.sunPos[1], t.sunPos[2]);
+    this.rimLight.color.set(healed ? '#ffe5ad' : t.accentColor);
+    this.rimLight.intensity = healed ? 0.55 : 0.72;
     this.hemiLight.color.set(healed ? ht.skyTop : t.sunColor);
     this.hemiLight.groundColor.set(healed ? ht.groundColor : t.groundColor);
 
@@ -339,13 +436,18 @@ class PiukistanGame {
         onCheckpoint: (rId) => {
           this.state.data.checkpointActivated[rId] = true;
           this.state.data.health = this.state.data.maxHealth;
+          this.state.data.vials = this.state.data.maxVials;
           this.state.save();
           this.audio.playInteract();
-          this.notify('Brazier rekindled. Health restored and progress saved.');
+          this.notify('Brazier rekindled. Health & Memory Vials restored.');
         },
         onPortalEnter: (nextId) => {
           this.audio.playInteract();
-          this.loadRealm(nextId, false);
+          if (!silent && !healed) {
+            this.renderLevelCompleteModal(nextId);
+          } else {
+            this.loadRealm(nextId, false);
+          }
         },
         onThroneAnchor: (idx) => this.handleThroneAnchor(idx),
         onThroneFracture: () => this.handleThroneFracture(),
@@ -355,16 +457,33 @@ class PiukistanGame {
 
     this.scene.add(this.builtRealm.group);
 
+    // Populate living autonomous NPC bots who roam between cottages and offer live advice!
+    this.botManager.spawnForRealm(
+      cfg.id,
+      this.builtRealm.hamlets,
+      healed,
+      this.builtRealm.interactables,
+      (botName, botLine) => {
+        const advice = this.getDynamicAdvice(cfg);
+        this.dialogueQueue = {
+          speaker: botName,
+          lines: [botLine, advice],
+          idx: 0,
+        };
+        this.state.activeDialogue = true;
+        this.renderDialogue();
+      }
+    );
+
     this.particles = createAmbientParticles(t.particleType, healed, this.qualityInfo.particleScale, this.textures);
     this.scene.add(this.particles.points);
 
     this.player.spawnAt(cfg.spawn[0], cfg.spawn[1], cfg.spawn[2]);
     this.camRig.snapBehind(this.player.pos, 0);
 
-    this.enemyManager.spawnForRealm(cfg.id, healed);
+    this.enemyManager.spawnForRealm(cfg, healed, this.state.data.settings.difficulty);
     this.audio.setMood(t.musicMood, healed);
 
-    // Initialize Throne Hollow 4-phase encounter
     this.returnAnimTime = -1;
     if (cfg.id === 'throne_hollow' && !healed) {
       this.startThroneEncounter();
@@ -374,7 +493,7 @@ class PiukistanGame {
 
     if (!silent) {
       this.renderHUD();
-      this.showBanner(`Realm ${cfg.roman}`, cfg.name);
+      this.showBanner(`Level ${cfg.index} · ${cfg.difficulty?.tier || ''}`, cfg.name);
       this.notify(cfg.objectiveHint, 4.8);
     }
   }
@@ -543,22 +662,67 @@ class PiukistanGame {
     this.renderHUD();
   }
 
-  private handlePlayerAttack(heavy: boolean, range: number, damage: number): void {
-    const hits = this.enemyManager.applyPlayerAttack(this.player.pos, this.player.facingYaw, range, damage, heavy);
-    if (hits > 0) this.camRig.addShake(heavy ? 0.25 : 0.12);
+  private handleUseVial(): void {
+    if (this.state.data.vials <= 0) {
+      this.notify('No Memory Vials remaining — rest at a Checkpoint Brazier.');
+      return;
+    }
+    if (this.state.data.health >= this.state.data.maxHealth) {
+      this.notify('Health is already full.');
+      return;
+    }
+    this.state.data.vials--;
+    this.state.data.health = Math.min(this.state.data.maxHealth, this.state.data.health + 45);
+    this.state.save();
+    this.audio.playInteract();
+    this.notify(`Memory Vial used (+45 HP). ${this.state.data.vials} remaining.`);
+  }
 
-    // Phase 3 Curse Entity damage
+  private handleToggleLock(): void {
+    if (!this.state.data.settings.lockOnAssist) {
+      this.lockOnEnabled = false;
+      this.notify('Lock-On Assist is turned off in Settings.');
+      return;
+    }
+    this.lockOnEnabled = !this.lockOnEnabled;
+    const tgt = this.enemyManager.findNearestLiving(this.player.pos, 32);
+    if (this.lockOnEnabled && !tgt && !(this.thronePhase === 3 && this.builtRealm?.throne?.curseEntity.visible)) {
+      this.lockOnEnabled = false;
+      this.notify('No target in range.');
+    } else {
+      this.notify(this.lockOnEnabled ? 'Target Locked' : 'Lock Released', 1.4);
+    }
+  }
+
+  private handlePlayerAttack(heavy: boolean, range: number, damage: number, stealthBonus = false): void {
+    const res = this.enemyManager.applyPlayerAttack(
+      this.player.pos,
+      this.player.facingYaw,
+      range,
+      damage,
+      heavy,
+      stealthBonus
+    );
+    if (res.hits > 0) {
+      this.addSafeShake(heavy ? 0.25 : 0.12);
+      if (stealthBonus) this.notify('Stealth Ambush! (1.5× Damage)', 1.6);
+    }
+    if (res.kills > 0) {
+      this.levelKills += res.kills;
+      this.state.data.enemiesDefeated += res.kills;
+      this.state.save();
+    }
+
     if (this.thronePhase === 3 && this.builtRealm?.throne?.curseEntity.visible) {
       const ce = this.builtRealm.throne.curseEntity;
       const dist = Math.hypot(ce.position.x - this.player.pos.x, ce.position.z - this.player.pos.z);
       if (dist <= range + 3.2) {
         this.curseHp = Math.max(0, this.curseHp - damage * 1.15);
         this.audio.playHit(heavy);
-        this.camRig.addShake(0.24);
+        this.addSafeShake(0.24);
         if (this.curseHp <= 0) this.advanceThronePhase();
       }
     }
-    // Also allow striking the Phase 4 crystal!
     if (this.thronePhase === 4 && this.builtRealm?.throne) {
       const dist = Math.hypot(0 - this.player.pos.x, -7.8 - this.player.pos.z);
       if (dist <= range + 2.8) {
@@ -568,13 +732,18 @@ class PiukistanGame {
   }
 
   private handlePulseWave(center: THREE.Vector3, radius: number): void {
-    const affected = this.enemyManager.applyPulse(center, radius);
-    if (affected > 0) this.camRig.addShake(0.18);
+    const res = this.enemyManager.applyPulse(center, radius);
+    if (res.affected > 0) this.addSafeShake(0.18);
+    if (res.kills > 0) {
+      this.levelKills += res.kills;
+      this.state.data.enemiesDefeated += res.kills;
+      this.state.save();
+    }
     if (this.thronePhase === 3 && this.builtRealm?.throne?.curseEntity.visible) {
       const ce = this.builtRealm.throne.curseEntity;
       if (Math.hypot(ce.position.x - center.x, ce.position.z - center.z) <= radius + 2.5) {
         this.curseHp = Math.max(0, this.curseHp - 45);
-        this.camRig.addShake(0.28);
+        this.addSafeShake(0.28);
         if (this.curseHp <= 0) this.advanceThronePhase();
       }
     }
@@ -799,13 +968,14 @@ class PiukistanGame {
       <div class="hud-vitals">
         <div class="bar-wrap"><div id="hud-hp" class="bar-fill hp" style="width:${(this.state.data.health / this.state.data.maxHealth) * 100}%"></div></div>
         <div class="bar-wrap slim"><div id="hud-stamina" class="bar-fill stamina" style="width:${this.state.stamina}%"></div></div>
-        <div class="hud-objective">${objText}</div>
+        <div class="hud-objective">${objText}<span id="hud-stealth" class="hud-stealth-badge"></span></div>
       </div>
       <div class="hud-realm-chip">
-        <div class="hud-realm-name">${this.currentRealmConfig.roman}. ${this.currentRealmConfig.name}</div>
-        <div class="hud-realm-sub">${this.currentRealmConfig.subtitle}</div>
+        <div class="hud-realm-name">Level ${this.currentRealmConfig.index}: ${this.currentRealmConfig.name}</div>
+        <div class="hud-realm-sub">${this.currentRealmConfig.difficulty?.tier || 'Standard'} &middot; ${this.currentRealmConfig.subtitle}</div>
       </div>
       <div class="hud-top-actions">
+        <span id="hud-vials" class="hud-vials" title="Memory Vials (X)">Vial ${this.state.data.vials}/${this.state.data.maxVials}</span>
         <span class="hud-seal-count" title="Restoration Seals">${ICONS.seal} ${this.state.data.seals.length}/7</span>
         <button id="hud-journal-btn" class="icon-btn" title="Journal (J)">${ICONS.journal}</button>
         <button id="hud-mute-btn" class="icon-btn" title="Toggle Audio">${ICONS.soundOn}</button>
@@ -821,11 +991,13 @@ class PiukistanGame {
     <div id="hud-toast" class="toast" style="display:${this.toastTimer > 0 ? 'block' : 'none'}">${this.toastMsg}</div>
     <div id="hud-banner" class="realm-banner" style="display:${this.bannerInfo ? 'block' : 'none'}"></div>
     <button id="hud-prompt" class="interact-prompt" style="display:none"></button>
-    <div class="hud-controls-hint">WASD Move &middot; Drag Look &middot; F / Click Strike &middot; R Heavy &middot; C Dodge &middot; V Pulse &middot; E Interact &middot; J Journal</div>`;
+    <div class="hud-controls-hint">WASD Move &middot; Space×2 Jump &middot; Z/Ctrl Sneak &middot; F Strike &middot; G Dash &middot; R Heavy &middot; C Dodge &middot; X Heal &middot; T Lock &middot; V Pulse &middot; E Talk/Use &middot; J Journal</div>`;
 
     this.uiLayer.appendChild(hud);
     this.hudHpFill = hud.querySelector('#hud-hp');
     this.hudStaminaFill = hud.querySelector('#hud-stamina');
+    this.hudVials = hud.querySelector('#hud-vials');
+    this.hudStealth = hud.querySelector('#hud-stealth');
     this.hudPrompt = hud.querySelector('#hud-prompt');
     this.hudToast = hud.querySelector('#hud-toast');
     this.hudThroneFill = hud.querySelector('#hud-throne-fill');
@@ -904,38 +1076,88 @@ class PiukistanGame {
 
     // Active Gameplay Update
     if (!this.state.paused && !this.state.journalOpen && this.builtRealm) {
+      let lockTargetPos: THREE.Vector3 | null = null;
+      if (this.lockOnEnabled && this.state.data.settings.lockOnAssist) {
+        if (this.thronePhase === 3 && this.builtRealm.throne?.curseEntity.visible) {
+          lockTargetPos = this.builtRealm.throne.curseEntity.position;
+        } else {
+          const near = this.enemyManager.findNearestLiving(this.player.pos, 32);
+          if (near) lockTargetPos = near.pos;
+          else this.lockOnEnabled = false;
+        }
+      }
+
       this.player.update(
         dt,
         this.camRig.yaw,
         this.currentRealmConfig.bounds,
         this.builtRealm.circles,
         this.builtRealm.boxes,
-        this.elapsed
+        this.elapsed,
+        lockTargetPos
       );
       this.camRig.update(this.camera, this.player.pos, dt, this.state.data.settings.reducedMotion);
+
+      const handleDamage = (dmg: number) => {
+        if (this.player.takeDamage(dmg)) {
+          this.addSafeShake(0.28);
+          if (this.state.data.health <= 0) {
+            this.state.data.health = this.state.data.maxHealth;
+            this.state.data.vials = this.state.data.maxVials;
+            this.player.spawnAt(
+              this.currentRealmConfig.checkpoint[0],
+              this.currentRealmConfig.checkpoint[1],
+              this.currentRealmConfig.checkpoint[2]
+            );
+            this.notify('You fall back to the last safe brazier. Health & Vials restored.');
+          }
+        }
+      };
 
       const threat = this.enemyManager.update(
         dt,
         this.elapsed,
         this.player.pos,
+        this.player.crouching,
         this.camera.position,
-        (dmg) => {
-          if (this.player.takeDamage(dmg)) {
-            this.camRig.addShake(0.28);
-            if (this.state.data.health <= 0) {
-              this.state.data.health = this.state.data.maxHealth;
-              this.player.spawnAt(
-                this.currentRealmConfig.checkpoint[0],
-                this.currentRealmConfig.checkpoint[1],
-                this.currentRealmConfig.checkpoint[2]
-              );
-              this.notify('You fall back to the last safe brazier.');
-            }
-          }
-        },
+        handleDamage,
         !this.state.activeDialogue && !this.state.inCinematic
       );
       this.audio.setCombatHeat(threat);
+
+      // Roaming NPC bots strolling between cottages and pausing to greet the player
+      this.botManager.update(dt, this.elapsed, this.player.pos);
+
+      // Telegraphed level-scaled ground curse-eruption hazards
+      const rd = this.currentRealmConfig.difficulty;
+      const diffScale =
+        this.state.data.settings.difficulty === 'story'
+          ? 0.65
+          : this.state.data.settings.difficulty === 'hard'
+            ? 1.35
+            : this.state.data.settings.difficulty === 'nightmare'
+              ? 1.75
+              : 1.0;
+      this.hazardManager.update(
+        dt,
+        this.state.data.settings.hazardsEnabled &&
+          !this.state.data.healedMode &&
+          !this.state.activeDialogue &&
+          !this.state.inCinematic,
+        rd?.hazardInterval ? rd.hazardInterval / (diffScale > 1.2 ? 1.2 : 1) : 0,
+        Math.round((rd?.hazardDamage || 0) * diffScale),
+        rd?.hazardRadius || 3.5,
+        this.currentRealmConfig.theme.accentColor,
+        this.player.pos,
+        handleDamage
+      );
+
+      if (this.hudVials) {
+        this.hudVials.textContent = `Vial ${this.state.data.vials}/${this.state.data.maxVials}`;
+      }
+      if (this.hudStealth) {
+        this.hudStealth.textContent = this.player.crouching ? '· STEALTH' : this.lockOnEnabled ? '· LOCKED' : '';
+      }
 
       // Throne Hollow encounter update
       if (this.currentRealmConfig.id === 'throne_hollow' && this.builtRealm.throne) {

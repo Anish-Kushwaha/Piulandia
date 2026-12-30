@@ -7,6 +7,15 @@
       "name": "The Last Road",
       "subtitle": "Threshold of Piukistan",
       "objectiveHint": "Rekindle the three waystone braziers to open the Monument Gate.",
+      "difficulty": {
+        "tier": "Threshold",
+        "enemyHpMult": 1,
+        "enemyDamageMult": 1,
+        "enemySpeedMult": 1,
+        "hazardInterval": 0,
+        "hazardDamage": 0,
+        "hazardRadius": 0
+      },
       "nextRealmId": "ashfall_wastes",
       "sealId": "seal_memory",
       "theme": {
@@ -18,7 +27,11 @@
         "ambientIntensity": 0.9,
         "sunColor": "#b8cce8",
         "sunIntensity": 1.65,
-        "sunPos": [24, 34, -30],
+        "sunPos": [
+          24,
+          34,
+          -30
+        ],
         "groundColor": "#272a30",
         "accentColor": "#9cc0f0",
         "particleType": "mist",
@@ -36,11 +49,31 @@
         "groundColor": "#4f6d4c",
         "accentColor": "#ffd98a"
       },
-      "spawn": [0, 0, 26],
-      "checkpoint": [0, 0, 20],
-      "portalPos": [0, 0, -29],
-      "bounds": { "minX": -22, "maxX": 22, "minZ": -33, "maxZ": 31 },
-      "mapPos": [8, 72]
+      "spawn": [
+        0,
+        0,
+        26
+      ],
+      "checkpoint": [
+        0,
+        0,
+        20
+      ],
+      "portalPos": [
+        0,
+        0,
+        -29
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        8,
+        72
+      ]
     },
     {
       "id": "ashfall_wastes",
@@ -49,6 +82,15 @@
       "name": "Ashfall Wastes",
       "subtitle": "Remnants of Ordinary Lives",
       "objectiveHint": "Align the three civilization plinths before the ruined mural.",
+      "difficulty": {
+        "tier": "Rising",
+        "enemyHpMult": 1.18,
+        "enemyDamageMult": 1.12,
+        "enemySpeedMult": 1.05,
+        "hazardInterval": 7.5,
+        "hazardDamage": 12,
+        "hazardRadius": 3.4
+      },
       "nextRealmId": "hollow_marsh",
       "sealId": "seal_compassion",
       "theme": {
@@ -60,7 +102,11 @@
         "ambientIntensity": 0.95,
         "sunColor": "#e0a97b",
         "sunIntensity": 1.5,
-        "sunPos": [-28, 28, -22],
+        "sunPos": [
+          -28,
+          28,
+          -22
+        ],
         "groundColor": "#3c3735",
         "accentColor": "#e88a50",
         "particleType": "ash",
@@ -78,11 +124,31 @@
         "groundColor": "#647a52",
         "accentColor": "#ffca7a"
       },
-      "spawn": [0, 0, 27],
-      "checkpoint": [0, 0, 21],
-      "portalPos": [0, 0, -30],
-      "bounds": { "minX": -25, "maxX": 25, "minZ": -34, "maxZ": 32 },
-      "mapPos": [21, 56]
+      "spawn": [
+        0,
+        0,
+        27
+      ],
+      "checkpoint": [
+        0,
+        0,
+        21
+      ],
+      "portalPos": [
+        0,
+        0,
+        -30
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        21,
+        56
+      ]
     },
     {
       "id": "hollow_marsh",
@@ -91,6 +157,15 @@
       "name": "Hollow Marsh",
       "subtitle": "Waters of Whispering Memory",
       "objectiveHint": "Speak with the Ferryman and ignite the three true beacons in order.",
+      "difficulty": {
+        "tier": "Treacherous",
+        "enemyHpMult": 1.32,
+        "enemyDamageMult": 1.22,
+        "enemySpeedMult": 1.1,
+        "hazardInterval": 6.6,
+        "hazardDamage": 15,
+        "hazardRadius": 3.7
+      },
       "nextRealmId": "bramblewood",
       "sealId": "seal_kingdom",
       "theme": {
@@ -102,7 +177,11 @@
         "ambientIntensity": 0.9,
         "sunColor": "#86cfd1",
         "sunIntensity": 1.35,
-        "sunPos": [20, 30, -25],
+        "sunPos": [
+          20,
+          30,
+          -25
+        ],
         "groundColor": "#1d2c28",
         "accentColor": "#f0c274",
         "particleType": "firefly",
@@ -120,11 +199,31 @@
         "groundColor": "#3e6b54",
         "accentColor": "#ffd980"
       },
-      "spawn": [0, 0, 27],
-      "checkpoint": [0, 0, 21],
-      "portalPos": [0, 0, -30],
-      "bounds": { "minX": -25, "maxX": 25, "minZ": -34, "maxZ": 32 },
-      "mapPos": [34, 70]
+      "spawn": [
+        0,
+        0,
+        27
+      ],
+      "checkpoint": [
+        0,
+        0,
+        21
+      ],
+      "portalPos": [
+        0,
+        0,
+        -30
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        34,
+        70
+      ]
     },
     {
       "id": "bramblewood",
@@ -133,6 +232,15 @@
       "name": "Bramblewood",
       "subtitle": "Sanctum of the Coven",
       "objectiveHint": "Heed the Bramble Coven and awaken the four ritual stones in sequence.",
+      "difficulty": {
+        "tier": "Brutal",
+        "enemyHpMult": 1.48,
+        "enemyDamageMult": 1.32,
+        "enemySpeedMult": 1.14,
+        "hazardInterval": 5.8,
+        "hazardDamage": 18,
+        "hazardRadius": 4
+      },
       "nextRealmId": "veil_of_sorrows",
       "sealId": "seal_courage",
       "theme": {
@@ -144,7 +252,11 @@
         "ambientIntensity": 0.9,
         "sunColor": "#98a9eb",
         "sunIntensity": 1.4,
-        "sunPos": [-18, 36, -24],
+        "sunPos": [
+          -18,
+          36,
+          -24
+        ],
         "groundColor": "#1f2224",
         "accentColor": "#6fd8c6",
         "particleType": "spores",
@@ -162,11 +274,31 @@
         "groundColor": "#3e6644",
         "accentColor": "#ffd98c"
       },
-      "spawn": [0, 0, 27],
-      "checkpoint": [0, 0, 21],
-      "portalPos": [0, 0, -30],
-      "bounds": { "minX": -25, "maxX": 25, "minZ": -34, "maxZ": 32 },
-      "mapPos": [48, 52]
+      "spawn": [
+        0,
+        0,
+        27
+      ],
+      "checkpoint": [
+        0,
+        0,
+        21
+      ],
+      "portalPos": [
+        0,
+        0,
+        -30
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        48,
+        52
+      ]
     },
     {
       "id": "veil_of_sorrows",
@@ -175,6 +307,15 @@
       "name": "Veil of Sorrows",
       "subtitle": "Where Memory Fractures",
       "objectiveHint": "Separate true memories from the myth at the three floating pedestals.",
+      "difficulty": {
+        "tier": "Fractured",
+        "enemyHpMult": 1.62,
+        "enemyDamageMult": 1.42,
+        "enemySpeedMult": 1.18,
+        "hazardInterval": 5,
+        "hazardDamage": 20,
+        "hazardRadius": 4.2
+      },
       "nextRealmId": "bone_orchard",
       "sealId": "seal_identity",
       "theme": {
@@ -183,10 +324,14 @@
         "fogColor": "#23262d",
         "fogDensity": 0.019,
         "ambientColor": "#7f8694",
-        "ambientIntensity": 1.0,
+        "ambientIntensity": 1,
         "sunColor": "#f0ece1",
         "sunIntensity": 1.45,
-        "sunPos": [22, 38, -18],
+        "sunPos": [
+          22,
+          38,
+          -18
+        ],
         "groundColor": "#454952",
         "accentColor": "#f0d38c",
         "particleType": "shards",
@@ -204,11 +349,31 @@
         "groundColor": "#8c897d",
         "accentColor": "#ffda78"
       },
-      "spawn": [0, 0, 27],
-      "checkpoint": [0, 0, 21],
-      "portalPos": [0, 0, -30],
-      "bounds": { "minX": -24, "maxX": 24, "minZ": -34, "maxZ": 32 },
-      "mapPos": [61, 68]
+      "spawn": [
+        0,
+        0,
+        27
+      ],
+      "checkpoint": [
+        0,
+        0,
+        21
+      ],
+      "portalPos": [
+        0,
+        0,
+        -30
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        61,
+        68
+      ]
     },
     {
       "id": "bone_orchard",
@@ -217,6 +382,15 @@
       "name": "Bone Orchard",
       "subtitle": "Archive of Erased History",
       "objectiveHint": "Awaken the four Voice-Bearing Bones in true chronological order.",
+      "difficulty": {
+        "tier": "Ruthless",
+        "enemyHpMult": 1.78,
+        "enemyDamageMult": 1.52,
+        "enemySpeedMult": 1.22,
+        "hazardInterval": 4.4,
+        "hazardDamage": 22,
+        "hazardRadius": 4.4
+      },
       "nextRealmId": "forgotten_piulandia",
       "sealId": "seal_truth",
       "theme": {
@@ -228,7 +402,11 @@
         "ambientIntensity": 0.95,
         "sunColor": "#ece4d0",
         "sunIntensity": 1.4,
-        "sunPos": [-26, 36, -26],
+        "sunPos": [
+          -26,
+          36,
+          -26
+        ],
         "groundColor": "#4a4640",
         "accentColor": "#d6c496",
         "particleType": "dust",
@@ -246,11 +424,31 @@
         "groundColor": "#637557",
         "accentColor": "#ffd578"
       },
-      "spawn": [0, 0, 27],
-      "checkpoint": [0, 0, 21],
-      "portalPos": [0, 0, -30],
-      "bounds": { "minX": -25, "maxX": 25, "minZ": -34, "maxZ": 32 },
-      "mapPos": [74, 48]
+      "spawn": [
+        0,
+        0,
+        27
+      ],
+      "checkpoint": [
+        0,
+        0,
+        21
+      ],
+      "portalPos": [
+        0,
+        0,
+        -30
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        74,
+        48
+      ]
     },
     {
       "id": "forgotten_piulandia",
@@ -259,6 +457,15 @@
       "name": "Forgotten Piulandia",
       "subtitle": "The Kingdom Preserved in Memory",
       "objectiveHint": "Walk through the four Memory Echoes of Piuu's lost home.",
+      "difficulty": {
+        "tier": "Reckoning",
+        "enemyHpMult": 1.92,
+        "enemyDamageMult": 1.6,
+        "enemySpeedMult": 1.24,
+        "hazardInterval": 4.2,
+        "hazardDamage": 24,
+        "hazardRadius": 4.4
+      },
       "nextRealmId": "throne_hollow",
       "sealId": "seal_freedom",
       "theme": {
@@ -270,7 +477,11 @@
         "ambientIntensity": 1.15,
         "sunColor": "#ffdaa0",
         "sunIntensity": 1.9,
-        "sunPos": [18, 30, -34],
+        "sunPos": [
+          18,
+          30,
+          -34
+        ],
         "groundColor": "#51614c",
         "accentColor": "#f7cf79",
         "particleType": "petals",
@@ -288,11 +499,31 @@
         "groundColor": "#4f7a49",
         "accentColor": "#ffd266"
       },
-      "spawn": [0, 0, 28],
-      "checkpoint": [0, 0, 22],
-      "portalPos": [0, 0, -31],
-      "bounds": { "minX": -26, "maxX": 26, "minZ": -35, "maxZ": 33 },
-      "mapPos": [84, 30]
+      "spawn": [
+        0,
+        0,
+        28
+      ],
+      "checkpoint": [
+        0,
+        0,
+        22
+      ],
+      "portalPos": [
+        0,
+        0,
+        -31
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        84,
+        30
+      ]
     },
     {
       "id": "throne_hollow",
@@ -301,6 +532,15 @@
       "name": "Throne Hollow",
       "subtitle": "Cathedral of the Bone Throne",
       "objectiveHint": "Break the curse binding Piuu to the Bone Throne.",
+      "difficulty": {
+        "tier": "Sovereign",
+        "enemyHpMult": 2.1,
+        "enemyDamageMult": 1.72,
+        "enemySpeedMult": 1.28,
+        "hazardInterval": 3.6,
+        "hazardDamage": 26,
+        "hazardRadius": 4.8
+      },
       "nextRealmId": null,
       "sealId": null,
       "theme": {
@@ -312,7 +552,11 @@
         "ambientIntensity": 0.78,
         "sunColor": "#e8c8c0",
         "sunIntensity": 1.5,
-        "sunPos": [0, 32, -20],
+        "sunPos": [
+          0,
+          32,
+          -20
+        ],
         "groundColor": "#1b1819",
         "accentColor": "#c93838",
         "particleType": "embers",
@@ -330,11 +574,31 @@
         "groundColor": "#537a4e",
         "accentColor": "#ffd970"
       },
-      "spawn": [0, 0, 24],
-      "checkpoint": [0, 0, 19],
-      "portalPos": [0, 0, -32],
-      "bounds": { "minX": -24, "maxX": 24, "minZ": -36, "maxZ": 30 },
-      "mapPos": [92, 60]
+      "spawn": [
+        0,
+        0,
+        24
+      ],
+      "checkpoint": [
+        0,
+        0,
+        19
+      ],
+      "portalPos": [
+        0,
+        0,
+        -32
+      ],
+      "bounds": {
+        "minX": -72,
+        "maxX": 72,
+        "minZ": -80,
+        "maxZ": 76
+      },
+      "mapPos": [
+        92,
+        60
+      ]
     }
   ]
 }

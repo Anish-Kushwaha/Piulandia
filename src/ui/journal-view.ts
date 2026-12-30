@@ -213,7 +213,8 @@ export function renderJournalModal(
         btn.className = `map-node ${r.id === state.data.currentRealm ? 'current' : ''} ${unlocked ? '' : 'locked'}`;
         btn.style.left = `${r.mapPos[0]}%`;
         btn.style.top = `${r.mapPos[1]}%`;
-        btn.textContent = `${r.roman}. ${r.name}`;
+        btn.textContent = `L${r.index}: ${r.name}`;
+        btn.title = `Level ${r.index} (${r.difficulty?.tier || 'Standard'})`;
         btn.disabled = !unlocked;
         if (unlocked) {
           btn.onclick = () => {
@@ -269,8 +270,17 @@ export function renderJournalModal(
         body.appendChild(row);
       };
 
+      addSelect('Difficulty / Toughness', ['story', 'normal', 'hard', 'nightmare'], s.difficulty, (v) =>
+        cb.onUpdateSettings({ difficulty: v as GameSettings['difficulty'] })
+      );
       addSelect('Graphics Quality', ['low', 'medium', 'high', 'ultra'], s.quality, (v) =>
         cb.onUpdateSettings({ quality: v as GameSettings['quality'] })
+      );
+      addSelect('Font Scale (Readability)', ['normal', 'large', 'xlarge'], s.fontScale, (v) =>
+        cb.onUpdateSettings({ fontScale: v as GameSettings['fontScale'] })
+      );
+      addSelect('Keybind Preset', ['standard', 'arrows'], s.keybindPreset, (v) =>
+        cb.onUpdateSettings({ keybindPreset: v as GameSettings['keybindPreset'] })
       );
       addSelect('Touch Controls', ['auto', 'always', 'off'], s.touchMode, (v) =>
         cb.onUpdateSettings({ touchMode: v as GameSettings['touchMode'] })
@@ -280,11 +290,15 @@ export function renderJournalModal(
       addSlider('SFX Volume', 0, 1, 0.05, s.sfxVolume, (v) => cb.onUpdateSettings({ sfxVolume: v }));
       addSlider('Camera Sensitivity', 0.4, 2.0, 0.1, s.cameraSensitivity, (v) => cb.onUpdateSettings({ cameraSensitivity: v }));
       addSlider('Brightness / Gamma', 0.2, 1.0, 0.05, s.brightness, (v) => cb.onUpdateSettings({ brightness: v }));
-      addCheck('Mute Audio', s.muted, (v) => cb.onUpdateSettings({ muted: v }));
+      addCheck('Realm Ground Hazards', s.hazardsEnabled, (v) => cb.onUpdateSettings({ hazardsEnabled: v }));
+      addCheck('Lock-On Assist', s.lockOnAssist, (v) => cb.onUpdateSettings({ lockOnAssist: v }));
+      addCheck('Camera Screen Shake', s.screenShake, (v) => cb.onUpdateSettings({ screenShake: v }));
+      addCheck('High-Contrast HUD', s.highContrast, (v) => cb.onUpdateSettings({ highContrast: v }));
+      addCheck('Combat Assist (Lower Damage)', s.combatAssist, (v) => cb.onUpdateSettings({ combatAssist: v }));
       addCheck('Subtitles', s.subtitles, (v) => cb.onUpdateSettings({ subtitles: v }));
       addCheck('Reduced Motion', s.reducedMotion, (v) => cb.onUpdateSettings({ reducedMotion: v }));
-      addCheck('Combat Assist (Lower Damage)', s.combatAssist, (v) => cb.onUpdateSettings({ combatAssist: v }));
       addCheck('Invert Camera Y', s.invertY, (v) => cb.onUpdateSettings({ invertY: v }));
+      addCheck('Mute Audio', s.muted, (v) => cb.onUpdateSettings({ muted: v }));
     } else if (tab === 'credits') {
       creditsData.assets.forEach((a) => {
         const card = document.createElement('div');
